@@ -1,0 +1,6 @@
+# Copy this file to local.properties. Do not commit the copy.
+# Use the existing project's Supabase URL and publishable/anon key only.
+# For an Android emulator connected to the local Supabase stack, use
+# http://10.0.2.2:55321 rather than http://127.0.0.1:55321.
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=sb_publishable_replace_me

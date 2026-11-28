@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  /* Report detail panel: slides in from the left on desktop. */
+  --animate-panel-in: panel-in 250ms ease-out;
+
+  @keyframes panel-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+}

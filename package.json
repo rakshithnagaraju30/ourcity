@@ -1,0 +1,40 @@
+{
+  "name": "civic-reporter",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "demo": "vite --mode demo",
+    "cloud": "vite --mode cloud",
+    "build:cloud": "vite build --mode cloud",
+    "db:link": "supabase link",
+    "db:push": "supabase db push --remote",
+    "db:push:seed": "supabase db push --remote --include-seed",
+    "boundaries:import": "python scripts/import_boundaries.py",
+    "boundaries:export": "python scripts/export_boundaries.py",
+    "boundaries:delhi": "python scripts/import_boundaries.py --file data/boundaries/raw/Delhi_Wards.geojson --city-slug delhi --title-case-names --keep-upper NDMC --mapping \"{\\\"name\\\":\\\"Ward_Name\\\",\\\"code\\\":\\\"Ward_No\\\",\\\"authority\\\":{\\\"from\\\":\\\"Ward_No\\\",\\\"rules\\\":[[\\\"^NDMC_\\\",\\\"NDMC\\\"],[\\\"^CANT_\\\",\\\"Cantt\\\"],[\\\"^[0-9]+$\\\",\\\"MCD\\\"]]}}\"",
+    "boundaries:mumbai": "python scripts/import_boundaries.py --file data/boundaries/raw/Mumbai_Electoral_Wards_2017.geojson --city-slug mumbai --mapping \"{\\\"name\\\":{\\\"template\\\":\\\"Ward {PRABHAG_NO}\\\"},\\\"code\\\":\\\"PRABHAG_NO\\\",\\\"zone\\\":{\\\"template\\\":\\\"{WARD} Ward\\\"},\\\"authority\\\":{\\\"value\\\":\\\"BMC\\\"}}\" --parent-level zone",
+    "test:rls": "docker exec -i supabase_db_civic-reporter psql -U postgres -q < supabase/tests/rls_checklist.sql",
+    "ops:accounts": "node scripts/ops_accounts.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "maplibre-gl": "^6.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "oxlint": "^1.90.0",
+    "supabase": "^3.4.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.6"
+  }
+}
