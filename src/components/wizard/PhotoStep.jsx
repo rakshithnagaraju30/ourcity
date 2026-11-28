@@ -1,60 +1,43 @@
+import { useRef, useState } from 'react'
+import LiveCamera from './LiveCamera'
 import LocationPicker from '../LocationPicker'
-import { CameraIcon, PinIcon } from '../icons'
+import { PinIcon } from '../icons'
 import { boundaryMessage } from '../../hooks/useCityBoundary'
+import { isInCityWards } from '../../lib/wardGeometry'
 
-const ACCURACY_LIMIT_M = 50
-
-function LocationStrip({ state }) {
+function LocationStrip({ state, city, ward }) {
   const { location, gpsAccuracy, locationStatus, locationConfirmed } = state
-
-  if (locationStatus === 'locating') {
-    return (
-      <div className="mt-3 flex items-start gap-3 rounded-xl bg-neutral-50 p-3">
-        <PinIcon className="mt-0.5 size-5 shrink-0 text-neutral-400" />
-        <p className="text-sm text-neutral-500">Getting your location…</p>
-      </div>
-    )
-  }
-
-  if (locationStatus === 'failed') {
-    return (
-      <div className="mt-3 flex items-start gap-3 rounded-xl bg-neutral-50 p-3">
-        <PinIcon className="mt-0.5 size-5 shrink-0 text-neutral-400" />
-        <p className="text-sm text-red-600">Could not get your location</p>
-      </div>
-    )
-  }
-
-  if (!location) return null
-
-  const coords = `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`
-
-  const inaccurate = locationStatus === 'ok' && gpsAccuracy > ACCURACY_LIMIT_M
+  let text = 'Finding location…'
+  if (locationStatus === 'locating' && location) text = 'Improving accuracy'
+  if (locationConfirmed) text = locationStatus === 'manual' ? 'Location set on map' : 'Location ready'
+  if (locationStatus === 'ok' && !locationConfirmed) text = 'Approximate location'
+  if (locationStatus === 'failed') text = 'Location unavailable'
 
   return (
-    <div className="mt-3 flex items-start gap-3 rounded-xl bg-neutral-50 p-3">
-      <PinIcon className="mt-0.5 size-5 shrink-0 text-neutral-500" />
-      <span className="flex flex-col">
-        <span className="text-sm text-neutral-900">{coords}</span>
-        {locationStatus === 'manual' ? (
-          <span className="text-xs text-neutral-400">Pin placed by hand</span>
-        ) : inaccurate && !locationConfirmed ? (
-          <span className="text-xs text-amber-700">Approximate location (within about {Math.round(gpsAccuracy)} m)</span>
-        ) : inaccurate ? (
-          <span className="text-xs text-neutral-400">You confirmed this spot</span>
-        ) : (
-          <span className="text-xs text-neutral-400">Accurate to about {Math.round(gpsAccuracy)} m</span>
-        )}
-      </span>
+    <div role="status" className="mb-3 flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+      <PinIcon className={`mt-0.5 size-5 shrink-0 ${locationConfirmed ? 'text-emerald-700' : 'text-amber-700'}`} />
+      <div>
+        <p className="text-sm font-semibold text-slate-900">{text}{gpsAccuracy != null && ` · ±${Math.round(gpsAccuracy)} m`}</p>
+        <p className="text-sm text-slate-600">{ward ? `${ward.name} · ${ward.zone ? ward.zone + ' ' : ''}#${ward.code}` : city.name}</p>
+      </div>
     </div>
   )
 }
 
-export default function PhotoStep({ inputRef, state, city, cities, onChooseCity, boundary, onPhoto, onToggleMap, onPlacePin, onConfirmLocation, onContinue }) {
+export default function PhotoStep({ state, city, cities, wards, onChooseCity, boundary, onPhoto, onToggleMap, onPlacePin, onConfirmLocation, onContinue }) {
+  const inputRef = useRef(null)
+  const [retaking, setRetaking] = useState(false)
   const { photo, photoStatus, location, locationStatus, locationConfirmed, mapOpen } = state
   const inCoveredCity = boundary.status === 'inside'
   const canContinue = photoStatus === 'ready' && inCoveredCity && locationConfirmed
   const pinPickerOpen = mapOpen || Boolean(location && !inCoveredCity && boundary.status !== 'checking')
+  const preview = photo && !retaking
+  const ward = wards?.features.find((feature) => isInCityWards({ features: [feature] }, location))?.properties
+
+  function acceptCapture(file) {
+    setRetaking(false)
+    onPhoto(file)
+  }
 
   function openCamera() {
     inputRef.current?.click()
@@ -63,7 +46,7 @@ export default function PhotoStep({ inputRef, state, city, cities, onChooseCity,
   function handleChange(e) {
     const file = e.target.files?.[0]
     e.target.value = '' // so a retake of the same file still fires change
-    if (file) onPhoto(file)
+    if (file) acceptCapture(file)
   }
 
   return (
@@ -80,36 +63,20 @@ export default function PhotoStep({ inputRef, state, city, cities, onChooseCity,
         aria-hidden="true"
       />
 
-      {!photo ? (
-        <button
-          type="button"
-          onClick={openCamera}
-          className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-neutral-300"
-        >
-          <CameraIcon className="h-8 w-8 text-neutral-400" />
-          <span className="text-base font-medium text-neutral-900">Scan to report</span>
-          <span className="text-xs text-neutral-400">Your location is captured with the photo</span>
-        </button>
+      <LocationStrip state={state} city={city} ward={ward} />
+      {!preview ? (
+        <>
+          <LiveCamera onCapture={acceptCapture} onOpenDeviceCamera={openCamera} />
+          {retaking && <button type="button" className="mt-3 py-2 text-sm font-semibold text-sky-800" onClick={() => setRetaking(false)}>Back to photo review</button>}
+        </>
       ) : (
         <>
-          <div className="relative">
-            <img src={photo.previewUrl} alt="Your photo" className="aspect-[4/3] w-full rounded-xl object-cover" />
-            <button
-              type="button"
-              // Keeps the current photo until a new one actually comes back,
-              // so cancelling the camera loses nothing.
-              onClick={openCamera}
-              className="absolute top-3 right-3 h-9 rounded-full bg-white/90 px-3 text-sm font-medium text-neutral-900 shadow-sm backdrop-blur"
-            >
-              Retake
-            </button>
-          </div>
+          <img src={photo.previewUrl} alt="Your photo" className="max-h-[52dvh] w-full rounded-2xl bg-slate-950 object-contain" />
           {photoStatus === 'compressing' && <p className="mt-2 text-xs text-neutral-400">Preparing photo…</p>}
           {photoStatus === 'error' && (
             <p className="mt-2 text-sm text-red-600">Couldn't read this photo. Please retake it.</p>
           )}
 
-          <LocationStrip state={state} />
           {boundaryMessage(boundary.status, city) && (
             <p role="status" className="mt-2 text-sm text-neutral-700">{boundaryMessage(boundary.status, city)}</p>
           )}
@@ -122,7 +89,7 @@ export default function PhotoStep({ inputRef, state, city, cities, onChooseCity,
             </label>
           )}
 
-          {inCoveredCity && !locationConfirmed && (
+          {inCoveredCity && locationStatus === 'ok' && !locationConfirmed && (
             <div className="mt-3">
               <p className="text-sm text-neutral-700">If the pin is on the garbage spot, confirm it here. You can also move it on the map.</p>
               <button type="button" onClick={onConfirmLocation} className="mt-2 h-12 w-full rounded-full border border-neutral-200 bg-white text-base font-medium text-neutral-900">
@@ -154,18 +121,18 @@ export default function PhotoStep({ inputRef, state, city, cities, onChooseCity,
         </>
       )}
 
-      <div className="mt-auto pt-6">
-        <button
-          type="button"
-          onClick={onContinue}
-          disabled={!canContinue}
-          className={`h-14 w-full rounded-full text-base font-medium ${
-            canContinue ? 'bg-neutral-900 text-white' : 'cursor-not-allowed bg-neutral-200 text-neutral-400'
-          }`}
-        >
-          Continue
-        </button>
-      </div>
+      {preview && (
+        <div className="mt-auto grid grid-cols-2 gap-3 pt-5">
+          <button type="button" onClick={() => setRetaking(true)}
+            className="min-h-12 rounded-xl border border-slate-300 px-3 font-semibold text-slate-900">
+            Retake
+          </button>
+          <button type="button" onClick={onContinue} disabled={!canContinue}
+            className="min-h-12 rounded-xl bg-slate-900 px-3 font-semibold text-white disabled:bg-slate-200 disabled:text-slate-500">
+            Use photo
+          </button>
+        </div>
+      )}
     </div>
   )
 }

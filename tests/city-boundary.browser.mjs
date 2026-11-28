@@ -17,9 +17,38 @@ try {
     isMobile: true,
     hasTouch: true,
     geolocation: { latitude: 19.076, longitude: 72.8777, accuracy: 10 },
-    permissions: ['geolocation'],
+    permissions: ['geolocation', 'camera'],
   })
   const page = await context.newPage()
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 320
+      canvas.height = 480
+      const context = canvas.getContext('2d')
+      const stream = canvas.captureStream(15)
+      const track = stream.getVideoTracks()[0]
+      const timer = setInterval(() => {
+        if (track.readyState === 'ended') return clearInterval(timer)
+        context.fillStyle = '#416386'
+        context.fillRect(0, 0, 320, 480)
+      }, 70)
+      return stream
+    }
+    let nextWatch = 0
+    const watches = new Map()
+    function reading(accuracy) {
+      return { coords: { latitude: 19.076, longitude: 72.8777, accuracy } }
+    }
+    navigator.geolocation.watchPosition = (callback) => {
+      const id = ++nextWatch
+      watches.set(id, callback)
+      setTimeout(() => watches.get(id)?.(reading(150)), 0)
+      return id
+    }
+    navigator.geolocation.clearWatch = (id) => watches.delete(id)
+    window.finishGPS = () => watches.forEach((callback) => callback(reading(8)))
+  })
   await page.route('**/*', (route) => {
     if (/^https?:/.test(route.request().url()) && !route.request().url().startsWith(base + '/')) return route.abort()
     return route.continue()
@@ -36,21 +65,25 @@ try {
     supabase.storage.from = (bucket) => {
       const storage = original(bucket)
       const upload = storage.upload.bind(storage)
-      storage.upload = (...args) => { window.uploads++; return upload(...args) }
+      storage.upload = (...args) => {
+        window.uploads++
+        if (window.uploads === 1) return { error: { message: 'Test upload failure' } }
+        return upload(...args)
+      }
       return storage
     }
   })
-  const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Scan to report', exact: true }).click()
-  const camera = await chooser
-  assert.equal(await camera.element().getAttribute('capture'), 'environment')
-  await camera.setFiles({
-    name: 'test.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=', 'base64'),
-  })
+  await page.getByText('Improving accuracy · ±150 m', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Take photo' }).click()
+  await page.getByAltText('Your photo').waitFor()
+  await page.getByRole('button', { name: 'Retake', exact: true }).click()
+  await page.evaluate(() => window.finishGPS())
+  await page.getByText('Location ready · ±8 m', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Take photo' }).click()
   const message = 'This location is outside the boundary of Delhi. Please select a location within the city or change your selected city.'
   await page.getByText(message, { exact: true }).waitFor()
-  const next = page.getByRole('button', { name: 'Continue', exact: true })
+  const next = page.getByRole('button', { name: 'Use photo', exact: true })
   assert(await next.isDisabled())
   assert.equal(await page.evaluate(() => window.uploads), 0)
   const preview = page.getByAltText('Your photo')
@@ -65,9 +98,12 @@ try {
   await page.getByRole('button', { name: 'Garbage pile' }).click()
   await page.getByRole('button', { name: /Moderate/ }).click()
   await page.getByRole('button', { name: 'Submit report', exact: true }).click()
+  await page.getByRole('alert').getByText(/Photo upload failed/).waitFor()
+  assert.equal(await page.getByText('Report submitted', { exact: true }).count(), 0)
+  await page.getByRole('button', { name: 'Retry submission' }).click()
   await page.getByText('Report submitted', { exact: true }).waitFor()
   assert((await page.evaluate(() => window.uploads)) > 0)
-  console.log('Passed: out-of-city GPS blocked, selected city revalidated, photo retained, no premature upload.')
+  console.log('Passed: live camera, improving GPS, retake, boundary validation, failed upload and successful retry.')
 } finally {
   await browser.close()
 }

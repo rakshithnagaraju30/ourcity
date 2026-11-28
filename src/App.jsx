@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import AreaChip from './components/AreaChip'
 import { DashboardFilters, DashboardNav } from './components/MapDashboard'
 import Legend from './components/Legend'
@@ -52,16 +51,10 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [severity, setSeverity] = useState('all')
   const [sheetOpen, setSheetOpen] = useState(requestedReport)
-  const cameraInputRef = useRef(null)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
   const [vanSheetOpen, setVanSheetOpen] = useState(false)
   const closeVanSheet = useCallback(() => setVanSheetOpen(false), [])
 
-  function scanToReport() {
-    // Mount the file input during the tap so the browser still permits capture.
-    flushSync(() => setSheetOpen(true))
-    cameraInputRef.current?.click()
-  }
 
   // Selected report: { id, lat?, lng?, status? }. A pin click knows where it
   // is straight away; a shared link learns it from the detail query.
@@ -227,7 +220,7 @@ export default function App() {
           >
             Van didn't come
           </button>
-          <button type="button" onClick={scanToReport}
+          <button type="button" onClick={() => setSheetOpen(true)}
             className={reportButton + ' flex min-w-0 flex-1 px-3 md:flex-none md:px-6 [@media(min-width:768px)_and_(pointer:fine)]:hidden'}>
             <CameraIcon className="size-5 shrink-0" />
             Scan to report
@@ -242,7 +235,7 @@ export default function App() {
       {panelOpen && <ReportDetailPanel detail={detail} keyboardActive={!sheetOpen && !vanSheetOpen} onClose={closeReport} />}
 
       {city && sheetOpen && (
-        <ReportSheet city={city} cities={cities} onChooseCity={pickCity} dailyLimit={dailyLimit} onClose={closeSheet} onSubmitted={onSubmitted} cameraInputRef={cameraInputRef} />
+        <ReportSheet city={city} cities={cities} wards={wards} onChooseCity={pickCity} dailyLimit={dailyLimit} onClose={closeSheet} onSubmitted={onSubmitted} />
       )}
       </main>}
       {leaderboard && <main aria-label="Ward leaderboard" className="absolute inset-0 flex flex-col bg-white">

@@ -41,7 +41,7 @@ const INITIAL_STATE = {
   // Location, read at the moment of capture.
   location: null, // { lat, lng }
   gpsAccuracy: null, // metres; null once the pin is placed by hand
-  locationStatus: 'idle', // 'idle' | 'locating' | 'ok' | 'failed' | 'manual'
+  locationStatus: 'locating',
   // True once the location can be trusted: an accurate GPS reading, or the
   // person has placed/confirmed the pin. Continue stays disabled until then.
   locationConfirmed: false,
@@ -69,7 +69,7 @@ function isRateLimited(error) {
   return error?.code === 'PT429' || Boolean(error?.message?.includes('daily_report_limit_reached'))
 }
 
-export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, onClose, onSubmitted, cameraInputRef }) {
+export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLimit, onClose, onSubmitted }) {
   const [state, setState] = useState(INITIAL_STATE)
   const stateRef = useRef(state)
   const onCloseRef = useRef(onClose)
@@ -91,6 +91,25 @@ export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, on
   const cityRef = useRef(city.id)
   useEffect(() => { cityRef.current = city.id }, [city.id])
   const success = Boolean(state.reportId)
+  const [locationAttempt, setLocationAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    const updateLocation = (patch) => {
+      if (!signal.aborted) update((prev) => prev.locationStatus === 'locating' ? patch : {})
+    }
+    getBestPosition({
+      signal,
+      goodEnoughM: 10,
+      onReading: (pos) => updateLocation({ location: pos, gpsAccuracy: pos.accuracy }),
+    }).then((pos) => {
+      const accurate = pos.accuracy <= ACCURACY_LIMIT_M
+      updateLocation({ location: pos, gpsAccuracy: pos.accuracy, locationStatus: 'ok',
+        locationConfirmed: accurate, mapOpen: !accurate })
+    }, () => updateLocation({ locationStatus: 'failed', mapOpen: true }))
+    return () => controller.abort()
+  }, [locationAttempt, update])
 
   // ---- Navigation -------------------------------------------------------
 
@@ -202,9 +221,6 @@ export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, on
 
   // ---- Step 1: capture --------------------------------------------------
 
-  // Runs the moment the camera returns: location, time and compression are
-  // taken together, so the location belongs to the photo, not to when the
-  // sheet opened or when the user submits.
   function handlePhoto(file) {
     const id = randomId()
     const capturedAt = new Date().toISOString()
@@ -214,34 +230,10 @@ export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, on
       photo: { id, previewUrl: URL.createObjectURL(file), blob: null, type: null, ext: null },
       photoStatus: 'compressing',
       capturedAt,
-      location: null,
-      gpsAccuracy: null,
-      locationStatus: 'locating',
-      locationConfirmed: false,
-      mapOpen: false,
       thumb: null,
       uploaded: null,
       submitError: null,
     })
-
-    // 1-2. location + accuracy: best reading over a few seconds. A rough
-    // reading opens the map and must be confirmed before continuing.
-    getBestPosition().then(
-      (pos) => {
-        // Outside every city we cover also opens the map, so the pin can be moved.
-        const accurate = pos.accuracy <= ACCURACY_LIMIT_M
-        update(
-          forThisPhoto(() => ({
-            location: { lat: pos.lat, lng: pos.lng },
-            gpsAccuracy: pos.accuracy,
-            locationStatus: 'ok',
-            locationConfirmed: accurate,
-            mapOpen: !accurate,
-          })),
-        )
-      },
-      () => update(forThisPhoto(() => ({ locationStatus: 'failed', locationConfirmed: false, mapOpen: true }))),
-    )
 
     // 3. compress now, so the upload is ready by step 4
     compressImage(file).then(
@@ -297,7 +289,7 @@ export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, on
           .from(BUCKET)
           .upload(path, s.photo.blob, { contentType: s.photo.type, upsert: false })
         if (error) {
-          update({ submitting: false, submitError: 'Photo upload failed. Your answers are kept — try again.' })
+          update({ submitting: false, submitError: 'Photo upload failed. Tap Retry submission to upload it again.' })
           return
         }
         photoUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
@@ -354,11 +346,12 @@ export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, on
   function reportAnother() {
     clearTimeout(advanceTimer.current)
     setState(INITIAL_STATE)
+    setLocationAttempt((attempt) => attempt + 1)
   }
 
   // ---- Render -----------------------------------------------------------
 
-  const title = success ? '' : STEP_TITLES[state.location && boundary.status !== 'inside' ? 1 : state.step]
+  const title = success ? '' : state.step === 1 && state.photo ? 'Review your photo' : STEP_TITLES[state.location && boundary.status !== 'inside' ? 1 : state.step]
 
   let content
   const correcting = state.location && boundary.status !== 'inside' && state.step > 1
@@ -367,7 +360,7 @@ export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, on
   } else if (state.step === 1 || correcting) {
     content = (
       <PhotoStep
-        inputRef={cameraInputRef}
+        wards={wards}
         state={state}
         city={city}
         boundary={boundary}

@@ -84,7 +84,7 @@ export default function LandmarkStep({ state, dailyLimit, onChange, onSubmit }) 
               Submitting…
             </>
           ) : (
-            'Submit report'
+            submitError ? 'Retry submission' : 'Submit report'
           )}
         </button>
         <button
@@ -104,7 +104,7 @@ export default function LandmarkStep({ state, dailyLimit, onChange, onSubmit }) 
         </button>
 
         <div aria-live="polite">
-          {submitError && <p className="mt-2 text-sm text-red-600">{submitError}</p>}
+          {submitError && <p role="alert" className="mt-2 text-sm text-red-600">{submitError}</p>}
           {rateLimited && <p className="mt-2 text-sm text-neutral-500">{rateLimitText(dailyLimit)}</p>}
         </div>
       </div>

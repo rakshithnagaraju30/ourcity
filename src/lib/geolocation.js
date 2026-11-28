@@ -45,7 +45,7 @@ export async function getMapPosition() {
 // is often coarse (Wi-Fi or cell) and sharpens as GPS locks on, so we keep
 // watching and take the most accurate reading, stopping early once it is
 // good enough. Resolves { lat, lng, accuracy } or rejects if nothing arrived.
-export function getBestPosition({ maxWaitMs = 8000, goodEnoughM = 20 } = {}) {
+export function getBestPosition({ maxWaitMs = 8000, goodEnoughM = 20, onReading, signal } = {}) {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
       reject(new Error('Geolocation not supported'))
@@ -58,16 +58,24 @@ export function getBestPosition({ maxWaitMs = 8000, goodEnoughM = 20 } = {}) {
     const finish = () => {
       clearTimeout(timer)
       if (watchId !== null) navigator.geolocation.clearWatch(watchId)
+      signal?.removeEventListener('abort', finish)
+      if (signal?.aborted) {
+        reject(signal.reason)
+        return
+      }
       if (best) resolve(best)
       else reject(lastError ?? new Error('No position'))
     }
 
     const timer = setTimeout(finish, maxWaitMs)
+    if (signal?.aborted) return finish()
+    signal?.addEventListener('abort', finish, { once: true })
 
     watchId = navigator.geolocation.watchPosition(
       ({ coords }) => {
         if (!best || coords.accuracy < best.accuracy) {
           best = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }
+          onReading?.(best)
         }
         if (best.accuracy <= goodEnoughM) finish()
       },
