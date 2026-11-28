@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react'
+import { isPublicCitySlug } from './lib/region'
 
 // Each page is its own chunk, so the driver page never downloads the map library.
 const App = lazy(() => import('./App.jsx'))
@@ -17,6 +18,7 @@ const MissedCollectionAnalytics = lazy(() => import('./pages/MissedCollectionAna
 function pickPage(pathname) {
   const [, section, param] = pathname.split('/')
   const value = param ? decodeURIComponent(param) : ''
+  if (['analytics', 'impact', 'chronic'].includes(section) && !isPublicCitySlug(value)) return <PublicDashboard />
   if (section === 'missed-collection-analytics') return <MissedCollectionAnalytics />
   if (section === 'analytics') return value ? <ImpactPage citySlug={value} /> : <PublicDashboard />
   if (section === 'work') return <OpsOnly><WorkPage /></OpsOnly>

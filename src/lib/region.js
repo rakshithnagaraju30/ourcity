@@ -1,6 +1,13 @@
 // City areas and map limits. Nothing here is specific to one city: every
 // active city's extent comes from its imported ward boundaries.
 
+// Kogilu uses its original import slug. Keep its records available for field testing.
+const hiddenPublicCitySlugs = new Set(['kattigenahalli'])
+
+export function isPublicCitySlug(slug) {
+  return !hiddenPublicCitySlugs.has(slug)
+}
+
 export const DEFAULT_CITY_SLUG = 'delhi'
 export const MAP_MIN_ZOOM = 8
 

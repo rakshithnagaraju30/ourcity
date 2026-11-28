@@ -6,7 +6,7 @@ import { useCities } from '../../hooks/useCity'
 const format = new Intl.NumberFormat('en-IN')
 
 export default function PublicDashboard() {
-  const { cities } = useCities()
+  const { cities, loading: citiesLoading, error: citiesError } = useCities()
   const slugs = new Map(cities.map((c) => [c.id, c.slug]))
   const [state, setState] = useState({ phase: 'loading', cities: [] })
 
@@ -20,14 +20,15 @@ export default function PublicDashboard() {
     return () => { active = false }
   }, [])
 
-  if (state.phase === 'loading') {
+  if (state.phase === 'loading' || citiesLoading) {
     return <main className="flex min-h-dvh items-center justify-center gap-2 bg-slate-50 text-sm text-slate-500"><Spinner /> Loading public dashboard…</main>
   }
-  if (state.phase === 'error') {
+  if (state.phase === 'error' || citiesError) {
     return <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center text-slate-600">The public dashboard is temporarily unavailable.<a className="underline" href="/">Return to community map</a></main>
   }
 
-  const totals = state.cities.reduce((all, city) => ({
+  const publicCities = state.cities.filter((city) => slugs.has(city.city_id))
+  const totals = publicCities.reduce((all, city) => ({
     open: all.open + Number(city.open_reports),
     cleared: all.cleared + Number(city.cleared_reports),
     recent: all.recent + Number(city.reported_last_30_days),
@@ -51,7 +52,7 @@ export default function PublicDashboard() {
         <section className="mt-10">
           <h2 className="text-xl font-semibold">By city</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {state.cities.map((city) => (
+            {publicCities.map((city) => (
               <article key={city.city_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h3 className="text-lg font-semibold">{city.city_name}</h3>
                 <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { DEFAULT_CITY_SLUG } from '../lib/region'
+import { DEFAULT_CITY_SLUG, isPublicCitySlug } from '../lib/region'
 
+const EMPTY_CITIES = []
 const STORAGE_KEY = 'our-city.city'
 
 function readSaved() {
@@ -23,7 +24,8 @@ function save(slug) {
 // The cities the app offers (cities.is_active) and the one being viewed:
 // the saved choice, else DEFAULT_CITY_SLUG, else the first.
 export function useCities() {
-  const [cities, setCities] = useState([])
+  const [cityRows, setCities] = useState(null)
+  const cities = cityRows ?? EMPTY_CITIES
   const [error, setError] = useState(null)
   const [slug, setSlug] = useState(() => new URLSearchParams(window.location.search).get('city') || readSaved())
 
@@ -37,7 +39,7 @@ export function useCities() {
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) setError(error)
-        else setCities(data ?? [])
+        else setCities((data ?? []).filter((row) => isPublicCitySlug(row.slug)))
       })
     return () => {
       cancelled = true
@@ -57,5 +59,5 @@ export function useCities() {
   const city =
     cities.find((c) => c.slug === slug) ?? cities.find((c) => c.slug === DEFAULT_CITY_SLUG) ?? cities[0] ?? null
 
-  return { cities, city, choose, error }
+  return { cities, city, choose, error, loading: cityRows === null && !error }
 }
