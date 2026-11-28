@@ -4,31 +4,18 @@ import PhotoStep from './wizard/PhotoStep'
 import CategoryStep from './wizard/CategoryStep'
 import SeverityStep from './wizard/SeverityStep'
 import LandmarkStep from './wizard/LandmarkStep'
-import CauseStep from './wizard/CauseStep'
 import { ChevronLeftIcon, XIcon } from './icons'
 import { supabase } from '../lib/supabase'
 import { compressImage, isHeic } from '../lib/compressImage'
 import { fingerprint } from '../lib/fingerprint'
 import { getBestPosition } from '../lib/geolocation'
+import { containsPoint } from '../lib/wardGeometry'
 import { randomId } from '../lib/randomId'
-import { nearbyPlaces } from '../lib/geocode'
 import { boundaryMessage, checkCityBoundary, useCityBoundary } from '../hooks/useCityBoundary'
-import { rateLimitText } from '../lib/rateLimit'
 
 const BUCKET = 'report-photos'
-const ADVANCE_DELAY_MS = 150
-const ACCURACY_LIMIT_M = 50
+const ACCURACY_LIMIT_M = 20
 const THUMB_EDGE = 192 // small copy for the driver page on slow connections
-
-const STEP_TITLES = {
-  1: 'Take a photo',
-  2: 'What kind of waste?',
-  3: 'How bad is it?',
-  4: 'Help people find it',
-  // Only for a spot that already exists and is chronic.
-  5: 'This keeps coming back',
-}
-const PROGRESS_WIDTH = { 1: 'w-1/4', 2: 'w-2/4', 3: 'w-3/4', 4: 'w-full', 5: 'w-full' }
 
 // ALL wizard state lives in this one object. Steps read it and write it
 // through `update`; no step keeps its own copy.
@@ -38,32 +25,22 @@ const INITIAL_STATE = {
   photo: null, // { id, previewUrl, blob, type, ext }
   photoStatus: 'empty', // 'empty' | 'compressing' | 'ready' | 'error'
   capturedAt: null, // ISO time the photo came back from the camera
-  // Location, read at the moment of capture.
+  // Location is checked before the shutter is enabled.
   location: null, // { lat, lng }
-  gpsAccuracy: null, // metres; null once the pin is placed by hand
+  gpsAccuracy: null, // metres
   locationStatus: 'locating',
-  // True once the location can be trusted: an accurate GPS reading, or the
-  // person has placed/confirmed the pin. Continue stays disabled until then.
+  // An accurate GPS fix is required to capture and submit.
   locationConfirmed: false,
-  mapOpen: false,
   category: null,
   severity: null,
   landmark: '',
-  description: '',
-  suggestions: [],
-  suggestionsFor: null, // location key the suggestions belong to
   thumb: null, // { photoId, blob, type, ext } small copy, or null (HEIC, failure)
-  spotCheck: null, // { key, chronic } — is this an existing chronic spot?
-  cause: null, // answer on the cause screen
-  pendingSkip: false, // which submit button led to the cause screen
   uploaded: null, // { photoId, url, thumbUrl }; reused on retry
   submitting: false, // false | 'submit' | 'skip'
   submitError: null,
   rateLimited: false,
   reportId: null, // set once submitted -> success view
 }
-
-const locationKey = (loc) => `${loc.lat.toFixed(5)},${loc.lng.toFixed(5)}`
 
 function isRateLimited(error) {
   return error?.code === 'PT429' || Boolean(error?.message?.includes('daily_report_limit_reached'))
@@ -74,7 +51,6 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
   const stateRef = useRef(state)
   const onCloseRef = useRef(onClose)
   const closingRef = useRef(false)
-  const advanceTimer = useRef(null)
   const sheetRef = useRef(null)
   const titleRef = useRef(null)
 
@@ -101,56 +77,25 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
     }
     getBestPosition({
       signal,
-      goodEnoughM: 10,
+      goodEnoughM: ACCURACY_LIMIT_M,
       onReading: (pos) => updateLocation({ location: pos, gpsAccuracy: pos.accuracy }),
     }).then((pos) => {
       const accurate = pos.accuracy <= ACCURACY_LIMIT_M
       updateLocation({ location: pos, gpsAccuracy: pos.accuracy, locationStatus: 'ok',
-        locationConfirmed: accurate, mapOpen: !accurate })
-    }, () => updateLocation({ locationStatus: 'failed', mapOpen: true }))
+        locationConfirmed: accurate })
+    }, () => updateLocation({ locationStatus: 'failed' }))
     return () => controller.abort()
   }, [locationAttempt, update])
 
   // ---- Navigation -------------------------------------------------------
 
   const goBack = useCallback(() => {
-    clearTimeout(advanceTimer.current)
-    update((prev) => (prev.step > 1 ? { step: prev.step - 1 } : {}))
+    update((prev) => ({ step: Math.max(1, prev.step - 1) }))
   }, [update])
 
-  function startGeocode() {
-    const s = stateRef.current
-    if (!s.location) return
-    const key = city.id + '/' + locationKey(s.location)
-    if (s.suggestionsFor === key) return // once per location, not per visit
-    update({ suggestions: [], suggestionsFor: key, spotCheck: null })
-    nearbyPlaces(s.location.lat, s.location.lng).then((list) => {
-      update((prev) => (prev.suggestionsFor === key ? { suggestions: list } : {}))
-    })
-    // Same matching the database does on insert. If this fails or is slow,
-    // the report simply goes in without the cause question.
-    supabase
-      .rpc('spot_at', {
-        p_city_id: city.id,
-        p_lat: s.location.lat,
-        p_lng: s.location.lng,
-      })
-      .then(({ data }) => {
-        const chronic = Boolean(Array.isArray(data) ? data[0]?.is_chronic : data?.is_chronic)
-        update((prev) => (prev.suggestionsFor === key ? { spotCheck: { key, chronic } } : {}))
-      })
-  }
-
-  function goTo(step) {
-    clearTimeout(advanceTimer.current)
-    update({ step })
-    if (step === 4) startGeocode()
-  }
-
-  function selectAndAdvance(patch, nextStep) {
-    update(patch)
-    clearTimeout(advanceTimer.current)
-    advanceTimer.current = setTimeout(() => goTo(nextStep), ADVANCE_DELAY_MS)
+  function retryLocation() {
+    update({ location: null, gpsAccuracy: null, locationStatus: 'locating', locationConfirmed: false })
+    setLocationAttempt((attempt) => attempt + 1)
   }
 
   // Close through history so the entry pushed on open is removed too.
@@ -188,7 +133,6 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
     window.addEventListener('popstate', onPopState)
     return () => {
       window.removeEventListener('popstate', onPopState)
-      clearTimeout(advanceTimer.current)
     }
   }, [goBack])
 
@@ -249,27 +193,11 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
     }
   }
 
-  function placePin(point) {
-    update({ location: point, gpsAccuracy: null, locationStatus: 'manual', locationConfirmed: true, mapOpen: true })
-  }
-
-  // The rough reading is in fact right: accept it as is.
-  function confirmLocation() {
-    update({ locationConfirmed: true, mapOpen: false })
-  }
-
   // ---- Submit -----------------------------------------------------------
 
-  async function submit({ skip, fromCause = false }) {
+  async function submit({ skip }) {
     const s = stateRef.current
     if (s.submitting || s.rateLimited || !s.photo?.blob || !s.locationConfirmed || boundary.status !== 'inside') return
-
-    // A repeat report of a chronic spot asks one more question first.
-    if (!fromCause && s.spotCheck?.key === city.id + '/' + locationKey(s.location) && s.spotCheck.chronic) {
-      clearTimeout(advanceTimer.current)
-      update({ step: 5, pendingSkip: skip, cause: null, submitError: null })
-      return
-    }
 
     update({ submitting: skip ? 'skip' : 'submit', submitError: null })
 
@@ -277,7 +205,7 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
       const checked = await checkCityBoundary(city.id, s.location)
       if (checked !== 'inside' || cityRef.current !== city.id) {
         boundary.retry()
-        update({ submitting: false, step: 1, mapOpen: true, submitError: boundaryMessage(checked, city) })
+        update({ submitting: false, step: 1, submitError: boundaryMessage(checked, city) })
         return
       }
       const reused = s.uploaded?.photoId === s.photo.id ? s.uploaded : null
@@ -318,11 +246,9 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
         captured_at: s.capturedAt,
         photo_url: photoUrl,
         thumb_url: thumbUrl,
-        cause_guess: fromCause ? s.cause : null,
         category: s.category,
         severity: s.severity,
         landmark: skip ? null : s.landmark.trim() || null,
-        description: skip ? null : s.description.trim() || null,
         fingerprint,
       }
       // No .select(): the insert policy does not let anon read the row back.
@@ -331,7 +257,7 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
         if (isRateLimited(error)) update({ submitting: false, rateLimited: true })
         else if (error.code === 'PT422') {
           boundary.retry()
-          update({ submitting: false, step: 1, mapOpen: true, submitError: boundaryMessage(error.message, city) })
+          update({ submitting: false, step: 1, submitError: boundaryMessage(error.message, city) })
         } else update({ submitting: false, submitError: "Couldn't send your report. Try again." })
         return
       }
@@ -344,59 +270,33 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
   }
 
   function reportAnother() {
-    clearTimeout(advanceTimer.current)
     setState(INITIAL_STATE)
     setLocationAttempt((attempt) => attempt + 1)
   }
 
   // ---- Render -----------------------------------------------------------
 
-  const title = success ? '' : state.step === 1 && state.photo ? 'Review your photo' : STEP_TITLES[state.location && boundary.status !== 'inside' ? 1 : state.step]
+  const capture = state.step === 1 || (state.location && boundary.status !== 'inside')
+  const title = capture ? (state.photo ? 'Review your photo' : 'Take a photo') : `Step ${state.step - 1} of 3`
+  const ward = wards?.features.find(({ geometry }) => state.location && containsPoint(geometry, state.location))?.properties
 
   let content
-  const correcting = state.location && boundary.status !== 'inside' && state.step > 1
   if (success) {
     content = <ReportSuccess reportId={state.reportId} onDone={requestClose} onReportAnother={reportAnother} />
-  } else if (state.step === 1 || correcting) {
-    content = (
-      <PhotoStep
-        wards={wards}
-        state={state}
-        city={city}
-        boundary={boundary}
-        cities={cities}
-        onChooseCity={onChooseCity}
-        onPhoto={handlePhoto}
-        onToggleMap={() => update((prev) => ({ mapOpen: !prev.mapOpen }))}
-        onPlacePin={placePin}
-        onConfirmLocation={confirmLocation}
-        onContinue={() => goTo(2)}
-      />
-    )
+  } else if (capture) {
+    content = <PhotoStep state={state} city={city} ward={ward} cities={cities} boundary={boundary}
+      onChooseCity={onChooseCity} onPhoto={handlePhoto} onRetryLocation={retryLocation} onContinue={() => update({ step: 2 })} />
   } else if (state.step === 2) {
-    content = <CategoryStep value={state.category} onSelect={(category) => selectAndAdvance({ category }, 3)} />
+    content = <CategoryStep value={state.category} onSelect={(category) => update({ category })} />
   } else if (state.step === 3) {
-    content = <SeverityStep value={state.severity} onSelect={(severity) => selectAndAdvance({ severity }, 4)} />
-  } else if (state.step === 4) {
-    content = <LandmarkStep state={state} dailyLimit={dailyLimit} onChange={update} onSubmit={submit} />
+    content = <SeverityStep value={state.severity} onSelect={(severity) => update({ severity })} />
   } else {
-    content = (
-      <CauseStep
-        state={state}
-        rateLimitText={rateLimitText(dailyLimit)}
-        onAnswer={(cause) => {
-          update({ cause })
-          stateRef.current = { ...stateRef.current, cause }
-          submit({ skip: stateRef.current.pendingSkip, fromCause: true })
-        }}
-      />
-    )
+    content = <LandmarkStep state={state} dailyLimit={dailyLimit} onChange={update} onSubmit={submit} />
   }
-  const totalSteps = state.step === 5 ? 5 : 4
+  const picking = !capture && !success && state.step < 4
 
-  // Phones: full-width bottom sheet. Desktop (md+): a 400px panel at the bottom-right.
   return (
-    <div className="fixed inset-0 z-20 flex flex-col justify-end md:items-end md:p-4">
+    <div className="fixed inset-0 z-20 flex flex-col">
       <button
         type="button"
         aria-label="Close"
@@ -404,25 +304,20 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
         onClick={requestClose}
         className="absolute inset-0 bg-black/40"
       />
-      {/* min-h is capped at 90dvh so the sheet never grows taller than the
-          screen (e.g. with the keyboard open) and hides its own header. */}
       <section
-        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Report a garbage spot"
-        className="relative flex max-h-[90dvh] min-h-[min(560px,90dvh)] flex-col overflow-y-auto rounded-t-3xl bg-white px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-lg md:max-h-[calc(100dvh-2rem)] md:w-[400px] md:rounded-3xl md:pb-8"
+        className="relative flex h-dvh min-h-0 flex-col overflow-hidden bg-white shadow-lg"
       >
-        <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-neutral-300" aria-hidden="true" />
-
-        <div className="mt-4 grid h-10 shrink-0 grid-cols-[3rem_1fr_3rem] items-center">
+        <div className="mt-2 grid h-12 px-4 shrink-0 grid-cols-[3rem_1fr_3rem] items-center">
           {!success && state.step > 1 ? (
             <button
               type="button"
               aria-label="Back"
               onClick={goBack}
               disabled={Boolean(state.submitting)}
-              className="-ml-3 flex size-12 items-center justify-center rounded-full text-neutral-900 disabled:cursor-not-allowed disabled:text-neutral-400"
+              className="flex size-12 items-center justify-center rounded-full text-neutral-900 disabled:cursor-not-allowed disabled:text-neutral-400"
             >
               <ChevronLeftIcon />
             </button>
@@ -434,33 +329,42 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
             tabIndex={-1}
             className="text-center text-base font-medium text-neutral-900 outline-none"
           >
-            {title}
+            {!success && title}
           </h2>
           <button
             type="button"
             aria-label="Close"
             onClick={requestClose}
             disabled={Boolean(state.submitting)}
-            className="-mr-3 flex size-12 items-center justify-center justify-self-end rounded-full text-neutral-500 disabled:cursor-not-allowed disabled:text-neutral-400"
+            className="flex size-12 items-center justify-center justify-self-end rounded-full text-neutral-500 disabled:cursor-not-allowed disabled:text-neutral-400"
           >
             <XIcon />
           </button>
         </div>
 
-        {!success && (
-          <div
-            className="mt-3 h-1 shrink-0 rounded-full bg-neutral-100"
-            role="progressbar"
-            aria-label={`Step ${state.step} of ${totalSteps}`}
-            aria-valuemin={1}
-            aria-valuemax={totalSteps}
-            aria-valuenow={state.step}
-          >
-            <div className={`h-1 rounded-full bg-neutral-900 transition-all duration-300 ${PROGRESS_WIDTH[state.step]}`} />
+        {!success && !capture && (
+          <div role="progressbar" aria-label="Report progress" aria-valuemin={1} aria-valuemax={3}
+            aria-valuenow={state.step - 1} className="flex shrink-0 items-center gap-2 px-5 pb-3">
+            {[2, 3, 4].map((step) => <span key={step} className={`h-1 flex-1 rounded-full ${step <= state.step ? 'bg-rose-700' : 'bg-slate-200'}`} />)}
           </div>
         )}
 
-        <div className="mt-6 flex flex-1 flex-col">{content}</div>
+        <div ref={sheetRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5 pt-4">
+          {!capture && !success && <figure className="relative mb-5 shrink-0 overflow-hidden rounded-2xl bg-slate-100">
+            <img src={state.photo.previewUrl} alt="Your report photo" className="h-36 w-full object-cover" />
+            <figcaption className="absolute bottom-2 left-2 rounded-full bg-slate-950/80 px-3 py-1.5 text-xs font-medium text-white">
+              {ward ? `${ward.name} · ${ward.zone ? ward.zone + ' ' : ''}#${ward.code}` : city.name}
+            </figcaption>
+          </figure>}
+          {content}
+        </div>
+        {picking && <div className="shrink-0 border-t border-slate-200 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <button type="button" disabled={state.step === 2 ? !state.category : !state.severity}
+            onClick={() => update({ step: state.step + 1 })}
+            className="min-h-12 w-full rounded-xl bg-rose-700 font-semibold text-white disabled:bg-rose-200 disabled:text-rose-900">
+            Next
+          </button>
+        </div>}
       </section>
     </div>
   )

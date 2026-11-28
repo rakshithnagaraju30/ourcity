@@ -51,6 +51,7 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [severity, setSeverity] = useState('all')
   const [sheetOpen, setSheetOpen] = useState(requestedReport)
+  const mobileReporting = window.matchMedia('(pointer: coarse)').matches
   const closeSheet = useCallback(() => setSheetOpen(false), [])
   const [vanSheetOpen, setVanSheetOpen] = useState(false)
   const closeVanSheet = useCallback(() => setVanSheetOpen(false), [])
@@ -220,21 +221,20 @@ export default function App() {
           >
             Van didn't come
           </button>
-          <button type="button" onClick={() => setSheetOpen(true)}
-            className={reportButton + ' flex min-w-0 flex-1 px-3 md:flex-none md:px-6 [@media(min-width:768px)_and_(pointer:fine)]:hidden'}>
+          {mobileReporting ? <button type="button" onClick={() => setSheetOpen(true)}
+            className={reportButton + ' flex min-w-0 flex-1 px-3 md:flex-none md:px-6'}>
             <CameraIcon className="size-5 shrink-0" />
             Scan to report
-          </button>
-          <ReportFromPhone city={city} className={reportButton + ' hidden px-6 [@media(min-width:768px)_and_(pointer:fine)]:inline-flex'} />
+          </button> : <ReportFromPhone city={city} className={reportButton + ' inline-flex px-4 md:px-6'} />}
         </div>
       )}
       {vanSheetOpen && <VanDidntComeSheet city={city} map={map} onClose={closeVanSheet} />}
 
       {/* Outside the map, and never keyed by camera state, so moving the map
           does not remount it. */}
-      {panelOpen && <ReportDetailPanel detail={detail} keyboardActive={!sheetOpen && !vanSheetOpen} onClose={closeReport} />}
+      {panelOpen && <ReportDetailPanel detail={detail} keyboardActive={!(sheetOpen && mobileReporting) && !vanSheetOpen} onClose={closeReport} />}
 
-      {city && sheetOpen && (
+      {city && mobileReporting && sheetOpen && (
         <ReportSheet city={city} cities={cities} wards={wards} onChooseCity={pickCity} dailyLimit={dailyLimit} onClose={closeSheet} onSubmitted={onSubmitted} />
       )}
       </main>}

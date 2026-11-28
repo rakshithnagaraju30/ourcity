@@ -1,4 +1,4 @@
-import { BagIcon, BinIcon, BricksIcon, DotsIcon, FlameIcon, PawIcon } from '../icons'
+import { BagIcon, BinIcon, BricksIcon, CheckIcon, DotsIcon, FlameIcon, PawIcon } from '../icons'
 import { CATEGORIES } from '../../lib/categories'
 
 const ICONS = {
@@ -12,7 +12,9 @@ const ICONS = {
 
 export default function CategoryStep({ value, onSelect }) {
   return (
-    <div role="group" aria-label="Type of waste" className="grid grid-cols-2 gap-3">
+    <div role="group" aria-labelledby="report-problem" className="flex flex-col gap-2">
+      <h2 id="report-problem" className="text-2xl font-bold text-slate-900">What’s the problem?</h2>
+      <p className="mb-2 text-sm text-slate-600">Choose the closest match.</p>
       {CATEGORIES.map((c) => {
         const Icon = ICONS[c.value]
         const selected = c.value === value
@@ -22,12 +24,13 @@ export default function CategoryStep({ value, onSelect }) {
             type="button"
             aria-pressed={selected}
             onClick={() => onSelect(c.value)}
-            className={`flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border-2 ${
-              selected ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-white text-neutral-900'
+            className={`flex min-h-14 items-center gap-3 rounded-xl border-2 px-4 py-3 text-left ${
+              selected ? 'border-rose-700 bg-rose-50 text-slate-900' : 'border-neutral-200 bg-white text-neutral-900'
             }`}
           >
-            <Icon className="h-7 w-7" />
-            <span className="text-sm font-medium">{c.label}</span>
+            <Icon className="size-5 shrink-0" />
+            <span className="text-base font-semibold">{c.label}</span>
+            {selected && <CheckIcon className="ml-auto size-5 shrink-0 text-rose-700" />}
           </button>
         )
       })}
