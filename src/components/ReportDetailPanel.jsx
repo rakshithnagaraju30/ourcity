@@ -5,6 +5,7 @@ import { fingerprint } from '../lib/fingerprint'
 import { mapSpotType } from '../lib/status'
 import { hasSeen, markSeen } from '../lib/seen'
 import { NavigationIcon, ShareIcon, ShieldIcon, ThumbsUpIcon, XIcon } from './icons'
+import { MOBILE_REPORT_SHEET_HEIGHT } from '../config/reportDetailLayout'
 
 // Report detail: a left panel on desktop (lg+), a draggable bottom sheet on phones.
 
@@ -31,7 +32,6 @@ function daysOpen(createdAt) {
 }
 
 const SHEET_COLLAPSED = 60 // dvh
-const SHEET_EXPANDED = 85 // dvh, the sheet's max height
 const DRAG_THRESHOLD_PX = 70
 
 const PILL = 'inline-flex items-center gap-1.5 text-xs font-medium tracking-wide uppercase'
@@ -62,7 +62,7 @@ function Pills({ report }) {
 function Photo({ report, seen, onSeen, onOpen }) {
   const [loaded, setLoaded] = useState(false)
   return (
-    <div className="relative mx-5 mt-1 aspect-[4/3] overflow-hidden rounded-xl bg-neutral-100 lg:mx-0 lg:mt-0 lg:rounded-none">
+    <div className="relative mx-5 mt-1 aspect-[16/11] shrink-0 overflow-hidden rounded-xl bg-neutral-100 lg:mx-0 lg:mt-0 lg:aspect-[4/3] lg:rounded-none">
       {!loaded && <div className="absolute inset-0 animate-pulse bg-neutral-100" aria-hidden="true" />}
       <button type="button" onClick={onOpen} aria-label="Open photo full screen" className="block size-full">
         <img
@@ -125,7 +125,7 @@ function BeforeAfter({ report }) {
   const pill = 'pointer-events-none absolute top-3 inline-flex h-6 items-center rounded-full bg-white/95 px-2.5 text-xs font-medium text-neutral-900 shadow-sm'
 
   return (
-    <div className="mx-5 mt-1 lg:mx-0 lg:mt-0">
+    <div className="mx-5 mt-1 shrink-0 lg:mx-0 lg:mt-0">
       {/* touch-pan-y: sideways drags move the divider, never scroll the panel;
           the handle itself takes no touch scrolling at all. */}
       <div
@@ -134,7 +134,7 @@ function BeforeAfter({ report }) {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        className="relative aspect-[4/3] cursor-ew-resize touch-pan-y overflow-hidden rounded-xl bg-neutral-100 select-none lg:rounded-none"
+        className="relative aspect-[16/11] cursor-ew-resize touch-pan-y overflow-hidden rounded-xl bg-neutral-100 select-none lg:aspect-[4/3] lg:rounded-none"
       >
         <img src={report.photo_url} alt="Before: the reported garbage" loading="eager" draggable="false" className="absolute inset-0 size-full object-cover" />
         <img
@@ -183,8 +183,8 @@ function Stat({ value, label, text = false }) {
 
 function Skeleton() {
   return (
-    <div aria-hidden="true">
-      <div className="mx-5 mt-1 aspect-[4/3] animate-pulse rounded-xl bg-neutral-100 lg:mx-0 lg:mt-0 lg:rounded-none" />
+    <div className="shrink-0" aria-hidden="true">
+      <div className="mx-5 mt-1 aspect-[16/11] animate-pulse rounded-xl bg-neutral-100 lg:mx-0 lg:mt-0 lg:aspect-[4/3] lg:rounded-none" />
       <div className="px-5 pt-6">
         <div className="h-7 w-2/5 animate-pulse rounded-lg bg-neutral-100" />
         <div className="mt-2 h-5 w-3/5 animate-pulse rounded-lg bg-neutral-100" />
@@ -240,7 +240,7 @@ export default function ReportDetailPanel({ detail, keyboardActive, onClose }) {
   const [viewerOpen, setViewerOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [seenIds, setSeenIds] = useState(() => new Set())
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(true)
   const [dragY, setDragY] = useState(0)
   const dragRef = useRef(null) // { startY, moved }
   const toastTimer = useRef(null)
@@ -348,7 +348,7 @@ export default function ReportDetailPanel({ detail, keyboardActive, onClose }) {
     setExpanded((v) => !v)
   }
 
-  const baseHeight = expanded ? SHEET_EXPANDED : SHEET_COLLAPSED
+  const baseHeight = expanded ? MOBILE_REPORT_SHEET_HEIGHT : SHEET_COLLAPSED
   const sheetHeight = `calc(${baseHeight}dvh - ${dragY}px)`
   const dragging = dragY !== 0
 
@@ -414,8 +414,8 @@ export default function ReportDetailPanel({ detail, keyboardActive, onClose }) {
         tabIndex={-1}
         role="dialog"
         aria-label="Report details"
-        style={{ '--sheet-h': sheetHeight }}
-        className={`fixed inset-x-0 bottom-0 z-10 flex h-[var(--sheet-h)] max-h-[85dvh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-lg outline-none lg:inset-x-auto lg:top-0 lg:left-[var(--rail-width,0px)] lg:h-screen lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-r lg:border-neutral-200 lg:shadow-none motion-safe:lg:animate-panel-in ${
+        style={{ '--sheet-h': sheetHeight, '--sheet-max-h': `${MOBILE_REPORT_SHEET_HEIGHT}dvh` }}
+        className={`fixed inset-x-0 bottom-0 z-10 flex h-[var(--sheet-h)] max-h-[var(--sheet-max-h)] flex-col overflow-hidden rounded-t-3xl bg-white shadow-lg outline-none lg:inset-x-auto lg:top-0 lg:left-[var(--rail-width,0px)] lg:h-screen lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-r lg:border-neutral-200 lg:shadow-none motion-safe:lg:animate-panel-in ${
           dragging ? '' : 'transition-[height] duration-200'
         }`}
       >
@@ -432,8 +432,8 @@ export default function ReportDetailPanel({ detail, keyboardActive, onClose }) {
           <span className="mx-auto mt-3 h-1 w-10 rounded-full bg-neutral-300" aria-hidden="true" />
         </button>
 
-        <div className="relative flex flex-1 flex-col overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-100 bg-white px-5 py-4">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-neutral-100 bg-white px-5 py-4">
             {report ? <Pills report={report} /> : <div className="h-4 w-40 animate-pulse rounded bg-neutral-100" />}
             <div className="flex shrink-0 items-center gap-1">
               {report && (

@@ -5,6 +5,7 @@ import { STYLE_URL, addCartoKey } from '../lib/basemap'
 import { SEVERITY, UNRATED } from '../lib/severity'
 import { MAP_MIN_ZOOM, cityExtent, cityFitPadding, cityMapBounds } from '../lib/region'
 import { WARD_FILL_OPACITY, WARD_FILL_OPACITY_HOVER, wardFillColor } from '../config/wardChoropleth'
+import { MOBILE_REPORT_SHEET_HEIGHT } from '../config/reportDetailLayout'
 import WardCard from './WardCard'
 
 const SOURCE_ID = 'reports'
@@ -64,14 +65,15 @@ function teardropElement(color) {
 }
 
 const PANEL_WIDTH_PX = 420 // desktop detail panel (lg and up)
-const SHEET_SHARE = 0.6 // mobile detail sheet opens to ~60% of the screen
 
 // Keeps the selected pin in the part of the map NOT covered by the panel.
-function panelPadding() {
+function panelPadding(map) {
   if (window.matchMedia('(min-width: 1024px)').matches) {
     return { top: 0, right: 0, bottom: 0, left: PANEL_WIDTH_PX }
   }
-  return { top: 0, right: 0, bottom: Math.round(window.innerHeight * SHEET_SHARE), left: 0 }
+  const coveredHeight = Math.round(window.innerHeight * MOBILE_REPORT_SHEET_HEIGHT / 100)
+  const bottom = Math.max(0, Math.min(coveredHeight, map.getContainer().clientHeight - 48))
+  return { top: 0, right: 0, bottom, left: 0 }
 }
 const NO_PADDING = { top: 0, right: 0, bottom: 0, left: 0 }
 
@@ -324,7 +326,7 @@ export default function ReportMap({ city, reports, wards, wardOutline, selected,
     map.easeTo({
       center: [selectedLng, selectedLat],
       zoom: Math.max(map.getZoom(), 15),
-      padding: panelPadding(),
+      padding: panelPadding(map),
       duration: 600,
     })
   }, [map, selectedId, selectedLat, selectedLng, selectedSeverity, cityId])
