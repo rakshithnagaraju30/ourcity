@@ -69,7 +69,7 @@ function isRateLimited(error) {
   return error?.code === 'PT429' || Boolean(error?.message?.includes('daily_report_limit_reached'))
 }
 
-export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, onClose, onSubmitted }) {
+export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, onClose, onSubmitted, cameraInputRef }) {
   const [state, setState] = useState(INITIAL_STATE)
   const stateRef = useRef(state)
   const onCloseRef = useRef(onClose)
@@ -367,6 +367,7 @@ export default function ReportSheet({ city, cities, onChooseCity, dailyLimit, on
   } else if (state.step === 1 || correcting) {
     content = (
       <PhotoStep
+        inputRef={cameraInputRef}
         state={state}
         city={city}
         boundary={boundary}

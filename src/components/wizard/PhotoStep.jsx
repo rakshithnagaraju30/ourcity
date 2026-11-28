@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import LocationPicker from '../LocationPicker'
 import { CameraIcon, PinIcon } from '../icons'
 import { boundaryMessage } from '../../hooks/useCityBoundary'
@@ -51,8 +50,7 @@ function LocationStrip({ state }) {
   )
 }
 
-export default function PhotoStep({ state, city, cities, onChooseCity, boundary, onPhoto, onToggleMap, onPlacePin, onConfirmLocation, onContinue }) {
-  const inputRef = useRef(null)
+export default function PhotoStep({ inputRef, state, city, cities, onChooseCity, boundary, onPhoto, onToggleMap, onPlacePin, onConfirmLocation, onContinue }) {
   const { photo, photoStatus, location, locationStatus, locationConfirmed, mapOpen } = state
   const inCoveredCity = boundary.status === 'inside'
   const canContinue = photoStatus === 'ready' && inCoveredCity && locationConfirmed
@@ -89,7 +87,7 @@ export default function PhotoStep({ state, city, cities, onChooseCity, boundary,
           className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-neutral-300"
         >
           <CameraIcon className="h-8 w-8 text-neutral-400" />
-          <span className="text-base font-medium text-neutral-900">Take a photo</span>
+          <span className="text-base font-medium text-neutral-900">Scan to report</span>
           <span className="text-xs text-neutral-400">Your location is captured with the photo</span>
         </button>
       ) : (

@@ -3,16 +3,29 @@ import assert from 'node:assert/strict'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const browser = await chromium.launch({ headless: true })
 try {
+  const base = process.env.DEMO_URL || 'http://127.0.0.1:5188'
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await desktop.goto(base + '/?city=delhi')
+  await desktop.getByRole('button', { name: 'Report from your phone' }).click()
+  const dialog = desktop.getByRole('dialog', { name: 'Report from your phone' })
+  await dialog.getByRole('img', { name: /QR code/ }).waitFor()
+  const reportLink = await dialog.getByRole('link', { name: 'Open report form' }).getAttribute('href')
+  assert.equal(reportLink, base + '/?city=delhi&report=1')
+
   const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
     geolocation: { latitude: 19.076, longitude: 72.8777, accuracy: 10 },
     permissions: ['geolocation'],
   })
   const page = await context.newPage()
-  const base = process.env.DEMO_URL || 'http://127.0.0.1:5188'
   await page.route('**/*', (route) => {
     if (/^https?:/.test(route.request().url()) && !route.request().url().startsWith(base + '/')) return route.abort()
     return route.continue()
   })
+  await page.goto(reportLink)
+  await page.getByRole('dialog', { name: 'Report a garbage spot' }).waitFor()
   await page.goto(base + '/?city=delhi')
   await page.evaluate(async () => {
     const { supabase } = await import('/src/lib/supabase.js')
@@ -27,8 +40,11 @@ try {
       return storage
     }
   })
-  await page.getByRole('button', { name: 'Report a spot', exact: true }).click()
-  await page.locator('input[type=file]').setInputFiles({
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Scan to report', exact: true }).click()
+  const camera = await chooser
+  assert.equal(await camera.element().getAttribute('capture'), 'environment')
+  await camera.setFiles({
     name: 'test.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=', 'base64'),
   })

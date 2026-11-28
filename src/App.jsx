@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import AreaChip from './components/AreaChip'
 import { DashboardFilters, DashboardNav } from './components/MapDashboard'
 import Legend from './components/Legend'
@@ -6,6 +7,8 @@ import MapControls from './components/MapControls'
 import ReportDetailPanel from './components/ReportDetailPanel'
 import ReportMap from './components/ReportMap'
 import ReportSheet from './components/ReportSheet'
+import ReportFromPhone from './components/ReportFromPhone'
+import { CameraIcon } from './components/icons'
 import VanDidntComeSheet from './components/VanDidntComeSheet'
 import { useCities } from './hooks/useCity'
 import { useDailyLimit } from './hooks/useDailyLimit'
@@ -21,6 +24,8 @@ import { mapSpotType } from './lib/status'
 const WardLeaderboard = lazy(() => import('./pages/WardLeaderboard'))
 const isLeaderboard = () => window.location.pathname.split('/')[1] === 'leaderboard'
 const requestedWard = () => new URLSearchParams(window.location.search).get('ward')
+const requestedReport = () => window.location.pathname === '/' && new URLSearchParams(window.location.search).get('report') === '1'
+const reportButton = 'pointer-events-auto mb-4 h-14 items-center justify-center gap-2.5 rounded-full bg-slate-900 text-sm font-bold text-white shadow-lg'
 
 function countStatus({ cityError, reportsError, loading, count, capped }) {
   if (cityError) return { error: true, text: "Couldn't load the map" }
@@ -46,10 +51,17 @@ export default function App() {
   const { reports, fetchedCount, loading, error: reportsError, addReport } = useReports(map, city?.id, wards)
   const [statusFilter, setStatusFilter] = useState('all')
   const [severity, setSeverity] = useState('all')
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(requestedReport)
+  const cameraInputRef = useRef(null)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
   const [vanSheetOpen, setVanSheetOpen] = useState(false)
   const closeVanSheet = useCallback(() => setVanSheetOpen(false), [])
+
+  function scanToReport() {
+    // Mount the file input during the tap so the browser still permits capture.
+    flushSync(() => setSheetOpen(true))
+    cameraInputRef.current?.click()
+  }
 
   // Selected report: { id, lat?, lng?, status? }. A pin click knows where it
   // is straight away; a shared link learns it from the detail query.
@@ -215,13 +227,12 @@ export default function App() {
           >
             Van didn't come
           </button>
-          <button
-            type="button"
-            onClick={() => setSheetOpen(true)}
-            className="pointer-events-auto mb-4 h-14 min-w-0 flex-1 rounded-full md:flex-none md:px-8 bg-neutral-900 text-base font-medium text-white shadow-lg"
-          >
-            Report a spot
+          <button type="button" onClick={scanToReport}
+            className={reportButton + ' flex min-w-0 flex-1 px-3 md:flex-none md:px-6 [@media(min-width:768px)_and_(pointer:fine)]:hidden'}>
+            <CameraIcon className="size-5 shrink-0" />
+            Scan to report
           </button>
+          <ReportFromPhone city={city} className={reportButton + ' hidden px-6 [@media(min-width:768px)_and_(pointer:fine)]:inline-flex'} />
         </div>
       )}
       {vanSheetOpen && <VanDidntComeSheet city={city} map={map} onClose={closeVanSheet} />}
@@ -231,7 +242,7 @@ export default function App() {
       {panelOpen && <ReportDetailPanel detail={detail} keyboardActive={!sheetOpen && !vanSheetOpen} onClose={closeReport} />}
 
       {city && sheetOpen && (
-        <ReportSheet city={city} cities={cities} onChooseCity={pickCity} dailyLimit={dailyLimit} onClose={closeSheet} onSubmitted={onSubmitted} />
+        <ReportSheet city={city} cities={cities} onChooseCity={pickCity} dailyLimit={dailyLimit} onClose={closeSheet} onSubmitted={onSubmitted} cameraInputRef={cameraInputRef} />
       )}
       </main>}
       {leaderboard && <main aria-label="Ward leaderboard" className="absolute inset-0 flex flex-col bg-white">
