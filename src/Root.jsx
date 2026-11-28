@@ -9,6 +9,7 @@ const WorkPage = lazy(() => import('./pages/work/WorkPage.jsx'))
 const OfficePage = lazy(() => import('./pages/office/OfficePage.jsx'))
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage.jsx'))
 const PublicDashboard = lazy(() => import('./pages/dashboard/PublicDashboard.jsx'))
+const MissedCollectionAnalytics = lazy(() => import('./pages/MissedCollectionAnalytics.jsx'))
 
 // Tiny path router: /route/:vehicleCode, /chronic/:citySlug, /impact/:citySlug,
 // /work (worker app), /office (office dashboard), /dashboard (authority
@@ -16,6 +17,7 @@ const PublicDashboard = lazy(() => import('./pages/dashboard/PublicDashboard.jsx
 function pickPage(pathname) {
   const [, section, param] = pathname.split('/')
   const value = param ? decodeURIComponent(param) : ''
+  if (section === 'missed-collection-analytics') return <MissedCollectionAnalytics />
   if (section === 'analytics') return value ? <ImpactPage citySlug={value} /> : <PublicDashboard />
   if (section === 'work') return <OpsOnly><WorkPage /></OpsOnly>
   if (section === 'office') return <OpsOnly><OfficePage /></OpsOnly>

@@ -1,11 +1,11 @@
 import { rankWards } from '../lib/wardRanking'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import WardRankMap from '../components/WardRankMap'
 import { LocateIcon, XIcon } from '../components/icons'
 import { saveCsv } from '../lib/csv'
 import { getPosition } from '../lib/geolocation'
 import { containsPoint } from '../lib/wardGeometry'
-import { supabase } from '../lib/supabase'
+import { useMissedCollectionCounts } from '../hooks/useMissedCollectionCounts'
 
 const EMPTY = []
 
@@ -13,19 +13,8 @@ export default function WardLeaderboard({ city, wards, onNavigate }) {
   const [mode, setMode] = useState('open')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
-  const [missed, setMissed] = useState(null)
-  const [missedError, setMissedError] = useState(false)
+  const { counts: missed, error: missedError } = useMissedCollectionCounts(mode === 'missed' ? city.id : null)
   const [locationMessage, setLocationMessage] = useState('')
-  useEffect(() => {
-    if (mode !== 'missed') return
-    let active = true
-    supabase.rpc('ward_missed_counts', { p_city_id: city.id }).then(({ data, error }) => {
-      if (!active) return
-      setMissedError(Boolean(error))
-      setMissed(error ? null : new Map(data.map((r) => [r.code, Number(r.missed_count)])))
-    })
-    return () => { active = false }
-  }, [city.id, mode])
   const features = wards?.features ?? EMPTY
   const rows = useMemo(() => rankWards(features, missed, mode), [features, missed, mode])
   const filtered = rows.filter(({ward: {properties: p}}) => `${p.name} ${p.code} ${p.zone ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
@@ -64,7 +53,11 @@ export default function WardLeaderboard({ city, wards, onNavigate }) {
       </header>
       <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:p-6 lg:grid-cols-[1fr_1fr]">
         <section className="order-2 min-w-0 lg:order-1 lg:flex lg:min-h-0 lg:flex-col">
-          <div className="flex flex-wrap justify-between gap-2 text-sm"><a href={`/analytics/${slug}`} className="underline">See city analytics</a><button disabled={!filtered.length} className="underline disabled:text-slate-400" onClick={download}>Download listed wards (CSV)</button></div>
+          <div className="flex flex-wrap justify-between gap-2 text-sm">
+            <a href={`/missed-collection-analytics?city=${slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-rose-800 underline">Missed collection analytics<span className="sr-only"> (opens in a new tab)</span></a>
+            <a href={`/analytics/${slug}`} className="underline">See city analytics</a>
+            <button disabled={!filtered.length} className="underline disabled:text-slate-400" onClick={download}>Download listed wards (CSV)</button>
+          </div>
           <h2 className="mt-5 mb-2 text-sm font-semibold text-slate-600">Wards by {metric}</h2>
           <div className="lg:overflow-y-auto">
             {!wards && <p role="status" className="p-3 text-slate-500">Ward boundaries are unavailable or still loading.</p>}

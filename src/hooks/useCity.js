@@ -47,7 +47,7 @@ export function useCities() {
   const choose = useCallback((next) => {
     setSlug(next)
     save(next)
-    if (['/', '/leaderboard', '/leaderboard/'].includes(window.location.pathname)) {
+    if (['/', '/leaderboard', '/leaderboard/', '/missed-collection-analytics', '/missed-collection-analytics/'].includes(window.location.pathname)) {
       const url = new URL(window.location.href)
       url.searchParams.set('city', next)
       window.history.replaceState(window.history.state, '', url)

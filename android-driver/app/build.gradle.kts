@@ -11,8 +11,10 @@ val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use(::load)
 }
-val supabaseUrl = localProperties.getProperty("SUPABASE_URL", "")
-val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY", "")
+val supabaseUrl = providers.environmentVariable("OURCITY_DRIVER_SUPABASE_URL")
+    .orElse(localProperties.getProperty("SUPABASE_URL", "")).get()
+val supabaseAnonKey = providers.environmentVariable("OURCITY_DRIVER_SUPABASE_ANON_KEY")
+    .orElse(localProperties.getProperty("SUPABASE_ANON_KEY", "")).get()
 
 android {
     namespace = "in.ourcity.driver"
@@ -26,8 +28,8 @@ android {
         applicationId = "in.ourcity.driver"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         buildConfigField("String", "SUPABASE_URL", "\"${supabaseUrl.replace("\\\"", "\\\\\"")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey.replace("\\\"", "\\\\\"")}\"")
     }

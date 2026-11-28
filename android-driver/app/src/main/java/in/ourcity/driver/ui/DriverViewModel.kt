@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import `in`.ourcity.driver.data.City
 import `in`.ourcity.driver.data.Report
 import `in`.ourcity.driver.data.SupabaseRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +32,7 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
     private val _state = MutableStateFlow(DriverUiState())
     val state: StateFlow<DriverUiState> = _state.asStateFlow()
     private var location: Pair<Double, Double>? = null
+    private var reportLoad: Job? = null
 
     private val preferences = application.getSharedPreferences("driver-settings", Application.MODE_PRIVATE)
 
@@ -49,7 +52,7 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
 
     fun selectCity(city: City) {
         preferences.edit().putInt("selected-city-id", city.id).apply()
-        _state.value = _state.value.copy(selectedCity = city)
+        _state.value = _state.value.copy(selectedCity = city, reports = emptyList())
         loadReports()
     }
 
@@ -58,16 +61,21 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
         if (_state.value.selectedCity != null) loadReports()
     }
 
-    fun loadReports() = viewModelScope.launch {
-        val city = _state.value.selectedCity ?: return@launch
+    fun loadReports() {
+        val city = _state.value.selectedCity ?: return
+        reportLoad?.cancel()
         _state.value = _state.value.copy(loading = true, error = null)
-        runCatching { repository.reports(city.id) }
-            .onSuccess { reports ->
+        reportLoad = viewModelScope.launch {
+            val result = runCatching { repository.reports(city.id) }
+            ensureActive()
+            result.onSuccess { reports ->
                 val sorted = reports.map { ReportWithDistance(it, location?.let { point -> distance(point.first, point.second, it.lat, it.lng) }) }
                     .sortedWith(compareBy<ReportWithDistance> { it.distanceMetres == null }.thenBy { it.distanceMetres })
                 _state.value = _state.value.copy(loading = false, reports = sorted)
+            }.onFailure {
+                _state.value = _state.value.copy(loading = false, error = "Couldn't load reports. Check your connection and retry.")
             }
-            .onFailure { _state.value = _state.value.copy(loading = false, error = "Couldn't load reports. Pull to retry when the connection is back.") }
+        }
     }
 
     private fun distance(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {

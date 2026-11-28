@@ -1,9 +1,13 @@
 package `in`.ourcity.driver.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -77,7 +81,12 @@ fun DriverApp(viewModel: DriverViewModel = viewModel()) {
                 } else locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
             }) { Text("Use my location for distance sorting", fontWeight = FontWeight.SemiBold) }
             if (state.loading) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp); Text("Updating spots…") }
-            state.error?.let { ErrorCard(it) }
+            state.error?.let {
+                ErrorCard(it)
+                Button(onClick = {
+                    if (state.selectedCity != null) viewModel.loadReports() else viewModel.loadCities()
+                }) { Text("Retry") }
+            }
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { SectionLabel(if (state.selectedCity == null) "Select working city" else "Change working city") }
                 items(state.cities, key = { it.id }) { city ->
@@ -101,8 +110,8 @@ private fun AppHeader() {
     Box(modifier = Modifier.fillMaxWidth().background(OurCityBlue).padding(horizontal = 20.dp, vertical = 22.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("OURCITY", color = Color(0xFFBAE6FD), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text("Driver workspace", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Find and clear reported waste spots", color = Color(0xFFE0F2FE), style = MaterialTheme.typography.bodyMedium)
+            Text("Cleanup Driver", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Find reported waste spots and get directions", color = Color(0xFFE0F2FE), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -143,6 +152,7 @@ private fun CityCard(name: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun ReportCard(item: ReportWithDistance) {
+    val context = LocalContext.current
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -152,7 +162,23 @@ private fun ReportCard(item: ReportWithDistance) {
             item.report.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(item.report.area_name ?: "Area unavailable", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(item.distanceMetres?.let { "${it.toInt()} m away" } ?: "Newest first — enable location for distance", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+            Button(onClick = { openDirections(context, item.report.lat, item.report.lng) }) {
+                Text("Get directions")
+            }
         }
+    }
+}
+
+private fun openDirections(context: Context, latitude: Double, longitude: Double) {
+    val directionsUrl = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
+        .appendQueryParameter("api", "1")
+        .appendQueryParameter("destination", "$latitude,$longitude")
+        .appendQueryParameter("travelmode", "driving")
+        .build()
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, directionsUrl))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "Install a maps app or browser to open directions.", Toast.LENGTH_LONG).show()
     }
 }
 

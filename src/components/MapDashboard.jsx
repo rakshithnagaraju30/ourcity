@@ -8,6 +8,8 @@ function NavIcon({ kind }) {
   const paths = {
     map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
     wards: 'M3 21h18 M5 21V11h4v10 M10 21V7h4v14 M15 21V3h4v18',
+    analytics: 'M3 3v18h18 M7 16l4-5 4 2 5-6 M16 7h4v4',
+    truck: 'M2 5h12v12H2z M14 9h4l4 4v4h-8 M8 17a2 2 0 1 1-4 0 M20 17a2 2 0 1 1-4 0',
   }
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0"><path d={paths[kind]} /></svg>
 }
@@ -35,6 +37,13 @@ export function DashboardNav({ cities, city, onChoose, onNavigate, leaderboard =
       <nav id="dashboard-navigation" aria-label="Dashboard" className={`${menuOpen ? 'flex' : 'hidden'} absolute inset-x-0 top-full max-h-[70dvh] flex-col gap-1 overflow-auto bg-white p-3 shadow-lg lg:static lg:mt-8 lg:flex lg:p-0 lg:shadow-none`}>
         <a onClick={follow} aria-current={leaderboard ? undefined : 'page'} href={city ? `/?city=${slug}` : '/'} className={navItem + (leaderboard ? '' : ' bg-red-50 text-red-800')}><NavIcon kind="map" />Community map</a>
         <a onClick={follow} aria-current={leaderboard ? 'page' : undefined} href={`/leaderboard?city=${slug}`} className={navItem + (leaderboard ? ' bg-red-50 text-red-800' : '')}><NavIcon kind="wards" />Ward leaderboard</a>
+        <a href={`/missed-collection-analytics?city=${slug}`} target="_blank" rel="noopener noreferrer" className={navItem}>
+          <NavIcon kind="analytics" />Analytics<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        <a href={`${import.meta.env.BASE_URL}downloads/ourcity-cleanup-driver.apk`} download className={navItem}>
+          <NavIcon kind="truck" />
+          <span>Cleanup Driver App<span className="block text-xs font-normal text-slate-600">Download Android APK</span></span>
+        </a>
       </nav>
     </aside>
   )
