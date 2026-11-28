@@ -11,7 +11,7 @@ export default function MapControls({ map, city, cities, onChooseCity }) {
     return () => map.off('zoomend', update)
   }, [map])
 
-  const button = 'flex size-12 items-center justify-center bg-white text-neutral-800 hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:text-slate-300'
+  const button = 'flex size-12 items-center justify-center bg-white text-brand-deep hover:bg-brand-light focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-blue disabled:text-slate-300'
   return (
     <div role="group" aria-label="Map controls" className="absolute right-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] flex flex-col gap-2">
       <LocateButton map={map} city={city} cities={cities} onChooseCity={onChooseCity} />

@@ -16,15 +16,18 @@ import { useWards } from './hooks/useWards'
 import { VIEW_LIMIT, useReports } from './hooks/useReports'
 import { cityForPoint } from './lib/region'
 import { markSeen } from './lib/seen'
-import { SEVERITY } from './lib/severity'
 import { isInCityWards } from './lib/wardGeometry'
 import { mapSpotType } from './lib/status'
 
 const WardLeaderboard = lazy(() => import('./pages/WardLeaderboard'))
 const isLeaderboard = () => window.location.pathname.split('/')[1] === 'leaderboard'
 const requestedWard = () => new URLSearchParams(window.location.search).get('ward')
-const requestedReport = () => window.location.pathname === '/' && new URLSearchParams(window.location.search).get('report') === '1'
-const reportButton = 'pointer-events-auto mb-4 h-14 items-center justify-center gap-2.5 rounded-full bg-slate-900 text-sm font-bold text-white shadow-lg'
+const requestedReport = () => /^\/(?:map\/?)?$/.test(window.location.pathname) && new URLSearchParams(window.location.search).get('report') === '1'
+const requestedStatus = () => {
+  const filter = new URLSearchParams(window.location.search).get('status')
+  return filter === 'garbage' || filter === 'cleared' ? filter : 'all'
+}
+const reportButton = 'pointer-events-auto mb-4 h-14 items-center justify-center gap-2.5 rounded-full bg-brand-action text-sm font-bold text-white shadow-lg hover:bg-brand-deep'
 
 function countStatus({ cityError, reportsError, loading, count, capped }) {
   if (cityError) return { error: true, text: "Couldn't load the map" }
@@ -48,7 +51,7 @@ export default function App() {
   // Any city with exported boundaries gets wards; nothing here is city-specific.
   const { wards, outline: wardOutline, refreshCounts } = useWards(city)
   const { reports, fetchedCount, loading, error: reportsError, addReport } = useReports(map, city?.id, wards)
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState(requestedStatus)
   const [severity, setSeverity] = useState('all')
   const [sheetOpen, setSheetOpen] = useState(requestedReport)
   const mobileReporting = window.matchMedia('(pointer: coarse)').matches
@@ -109,7 +112,7 @@ export default function App() {
       window.history.back() // popstate clears the selection
     } else {
       // Opened from a shared link: there is no map entry to go back to.
-      window.history.replaceState(null, '', '/')
+      window.history.replaceState(null, '', '/map')
       setSelected(null)
     }
   }, [])
@@ -200,7 +203,7 @@ export default function App() {
         <DashboardFilters key={city?.id} wards={wards} onWard={map ? focusWard : null} severity={severity} setSeverity={setSeverity} status={statusFilter} setStatus={changeSpotFilter} count={status} />
       </div>
 
-      <Legend showUnrated={visible.some((r) => !SEVERITY[r.severity])}
+      <Legend
         className={`absolute bottom-[calc(9.5rem+env(safe-area-inset-bottom))] left-4 md:bottom-20 ${panelOpen ? 'lg:left-[436px]' : ''}`}
       />
       <AreaChip
@@ -217,7 +220,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setVanSheetOpen(true)}
-            className="pointer-events-auto mb-4 h-14 shrink-0 rounded-full border border-neutral-200 bg-white px-5 text-base font-medium text-neutral-900 shadow-sm"
+            className="pointer-events-auto mb-4 h-14 shrink-0 rounded-full border border-brand-border bg-white px-5 text-base font-medium text-brand-deep shadow-sm hover:bg-brand-light"
           >
             Van didn't come
           </button>

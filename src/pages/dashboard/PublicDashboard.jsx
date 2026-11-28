@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Spinner } from '../../components/icons'
 import { useCities } from '../../hooks/useCity'
+import OurCityWordmark from '../../components/OurCityWordmark'
 
 const format = new Intl.NumberFormat('en-IN')
 
@@ -24,7 +25,7 @@ export default function PublicDashboard() {
     return <main className="flex min-h-dvh items-center justify-center gap-2 bg-slate-50 text-sm text-slate-500"><Spinner /> Loading public dashboard…</main>
   }
   if (state.phase === 'error' || citiesError) {
-    return <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center text-slate-600">The public dashboard is temporarily unavailable.<a className="underline" href="/">Return to community map</a></main>
+    return <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center text-slate-600">The public dashboard is temporarily unavailable.<a className="underline" href="/map">Return to community map</a></main>
   }
 
   const publicCities = state.cities.filter((city) => slugs.has(city.city_id))
@@ -36,11 +37,14 @@ export default function PublicDashboard() {
 
   return (
     <main className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="bg-sky-950 px-6 py-12 text-white">
+      <header className="bg-brand-deep px-6 py-12 text-white">
         <div className="mx-auto max-w-6xl">
-          <a href="/" className="text-sm font-semibold text-sky-200 underline">OurCity community map</a>
+          <div className="mb-3 flex flex-wrap items-center gap-4">
+            <OurCityWordmark className="w-36 rounded bg-white px-2 py-1" />
+            <a href="/map" className="text-sm font-semibold text-brand-light underline">Community map</a>
+          </div>
           <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Public cleanliness dashboard</h1>
-          <p className="mt-3 max-w-2xl text-sky-100">City-level progress from publicly approved reports. Individual workers, report locations, and operational records are not shown here.</p>
+          <p className="mt-3 max-w-2xl text-brand-light">City-level progress from publicly approved reports. Individual workers, report locations, and operational records are not shown here.</p>
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-6 py-8">
@@ -60,7 +64,7 @@ export default function PublicDashboard() {
                   <Stat label="Cleared" value={city.cleared_reports} />
                   <Stat label="30 days" value={city.reported_last_30_days} />
                 </dl>
-                {slugs.has(city.city_id) && <a className="mt-4 inline-block text-sm font-semibold text-sky-800 underline" href={`/analytics/${encodeURIComponent(slugs.get(city.city_id))}`}>View {city.city_name} analytics</a>}
+                {slugs.has(city.city_id) && <a className="mt-4 inline-block text-sm font-semibold text-brand-blue underline" href={`/analytics/${encodeURIComponent(slugs.get(city.city_id))}`}>View {city.city_name} analytics</a>}
               </article>
             ))}
           </div>
@@ -71,7 +75,7 @@ export default function PublicDashboard() {
 }
 
 function Metric({ label, value, tone }) {
-  const tones = { amber: 'border-amber-200 bg-amber-50 text-amber-950', green: 'border-emerald-200 bg-emerald-50 text-emerald-950', blue: 'border-sky-200 bg-sky-50 text-sky-950' }
+  const tones = { amber: 'border-brand-border bg-brand-light text-brand-deep', green: 'border-brand-green/25 bg-brand-growth text-brand-action', blue: 'border-brand-border bg-brand-canvas text-brand-blue' }
   return <article className={`rounded-2xl border p-5 ${tones[tone]}`}><p className="text-sm font-medium">{label}</p><p className="mt-2 text-3xl font-semibold">{format.format(value)}</p></article>
 }
 

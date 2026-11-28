@@ -10,6 +10,7 @@ import Reports from './Reports'
 import Registry from './registry/Registry'
 import PublicDashboard from './PublicDashboard'
 import EmailSignIn from '../../components/EmailSignIn'
+import OurCityWordmark from '../../components/OurCityWordmark'
 
 // /dashboard — the authority dashboard. Desktop-first, dense, plain.
 // Every number comes from views pre-computed on a schedule, and every row
@@ -72,7 +73,7 @@ export default function DashboardPage() {
   }, [])
 
   useEffect(() => {
-    document.title = 'Our City — Dashboard'
+    document.title = 'OurCity — Dashboard'
     Promise.resolve().then(() => resolve())
     const { data } = opsSupabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN') resolve()
@@ -92,7 +93,7 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-neutral-50">
         <p className="text-base text-neutral-500">Couldn't reach the server.</p>
-        <button type="button" onClick={() => resolve()} className="h-12 rounded-full bg-neutral-900 px-6 text-base font-medium text-white">
+        <button type="button" onClick={() => resolve()} className="h-12 rounded-full bg-brand-blue px-6 text-base font-medium text-white">
           Try again
         </button>
       </main>
@@ -109,9 +110,10 @@ export default function DashboardPage() {
   const { admin, settings, defs } = state
   const ctx = { admin, settings, defs }
   return (
-    <div className="flex min-h-dvh bg-neutral-50 text-neutral-900">
-      <nav className="sticky top-0 flex h-dvh w-56 shrink-0 flex-col border-r border-neutral-200 bg-white p-4" aria-label="Dashboard">
-        <p className="px-3 text-base font-medium">{admin.city.name}</p>
+    <div className="flex min-h-dvh bg-brand-canvas text-brand-ink">
+      <nav className="sticky top-0 flex h-dvh w-56 shrink-0 flex-col border-r border-brand-border bg-white p-4" aria-label="Dashboard">
+        <OurCityWordmark className="mb-4 ml-3 w-36" />
+        <p className="px-3 text-base font-medium text-brand-deep">{admin.city.name}</p>
         <p className="px-3 text-sm text-neutral-500">{admin.zone ? admin.zone.name : 'Whole city'}</p>
         <p className="mt-1 px-3 text-xs text-neutral-400">{admin.name}</p>
         {devAutoSignInEnabled() && <p className="mx-3 mt-2 rounded-lg bg-neutral-100 px-2 py-1 text-xs text-neutral-500">Dev auto sign-in (local only)</p>}
@@ -123,7 +125,7 @@ export default function DashboardPage() {
                 aria-current={screen === s.id ? 'page' : undefined}
                 onClick={() => setScreen(s.id)}
                 className={`h-10 w-full rounded-lg px-3 text-left text-sm ${
-                  screen === s.id ? 'bg-neutral-900 font-medium text-white' : 'text-neutral-700 hover:bg-neutral-100'
+                  screen === s.id ? 'bg-brand-blue font-medium text-white' : 'text-brand-deep hover:bg-brand-light'
                 }`}
               >
                 {s.label}

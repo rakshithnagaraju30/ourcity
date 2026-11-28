@@ -5,10 +5,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val OurCityBlue = Color(0xFF0C4A6E)
-val OurCityBlueLight = Color(0xFFE0F2FE)
-val OurCityGreen = Color(0xFF047857)
-val OurCityGreenLight = Color(0xFFD1FAE5)
+val OurCityBlue = Color(0xFF064B91)
+val OurCityBlueLight = Color(0xFFEDF5FC)
+val OurCityGreen = Color(0xFF267923)
+val OurCityGreenLight = Color(0xFFEAF6E8)
 val Ink = Color(0xFF172033)
 val MutedInk = Color(0xFF52606D)
 val Canvas = Color(0xFFF6F8FB)

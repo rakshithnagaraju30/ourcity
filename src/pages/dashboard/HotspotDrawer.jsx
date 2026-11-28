@@ -208,7 +208,7 @@ export default function HotspotDrawer({ cell, defs, onBack, onCauseSaved }) {
             className="mt-1 w-full rounded-xl border border-neutral-200 p-3 text-sm"
           />
           <div className="mt-3 flex items-center gap-3">
-            <button type="submit" disabled={saving} className="h-10 rounded-full bg-neutral-900 px-5 text-sm font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400">
+            <button type="submit" disabled={saving} className="h-10 rounded-full bg-brand-action px-5 text-sm font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400">
               {saving ? 'Saving…' : 'Save cause'}
             </button>
             {saved && <p className="text-sm text-neutral-500">Saved</p>}

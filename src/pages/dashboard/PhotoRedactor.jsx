@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { opsSupabase } from '../../lib/opsSupabase'
 import { randomId } from '../../lib/randomId'
+import { cleanupPhotoUrl } from '../../lib/cleanupReview'
 import { XIcon } from '../../components/icons'
 
 // The manual moderation step for faces and number plates. The admin drags a
@@ -67,7 +68,7 @@ export default function PhotoRedactor({ report, onClose, onChanged }) {
   const [error, setError] = useState(null)
   const frameRef = useRef(null)
   const closeRef = useRef(null)
-  const url = which === 'photo' ? report.photo_url : report.after_photo_url
+  const url = which === 'photo' ? report.photo_url : cleanupPhotoUrl(report.after_photo_url)
 
   useEffect(() => closeRef.current?.focus(), [])
   useEffect(() => {

@@ -15,7 +15,7 @@ export default function SeverityStep({ value, onSelect }) {
             aria-pressed={selected}
             onClick={() => onSelect(Number(key))}
             className={`flex min-h-16 w-full items-center gap-4 rounded-xl border-2 px-4 py-3 text-left ${
-              selected ? 'border-rose-700 bg-rose-50' : 'border-neutral-200 bg-white'
+              selected ? 'border-brand-blue bg-brand-light' : 'border-neutral-200 bg-white'
             }`}
           >
             <span className="flex w-4 shrink-0 items-center justify-center" aria-hidden="true">
@@ -25,7 +25,7 @@ export default function SeverityStep({ value, onSelect }) {
               <span className="text-base font-medium text-slate-900">{level.label}</span>
               <span className="text-sm text-slate-600">{level.description}</span>
             </span>
-            {selected && <CheckIcon className="ml-auto size-5 shrink-0 text-rose-700" />}
+            {selected && <CheckIcon className="ml-auto size-5 shrink-0 text-brand-action" />}
           </button>
         )
       })}

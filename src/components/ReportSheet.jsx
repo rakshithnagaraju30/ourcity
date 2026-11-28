@@ -345,7 +345,7 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
         {!success && !capture && (
           <div role="progressbar" aria-label="Report progress" aria-valuemin={1} aria-valuemax={3}
             aria-valuenow={state.step - 1} className="flex shrink-0 items-center gap-2 px-5 pb-3">
-            {[2, 3, 4].map((step) => <span key={step} className={`h-1 flex-1 rounded-full ${step <= state.step ? 'bg-rose-700' : 'bg-slate-200'}`} />)}
+            {[2, 3, 4].map((step) => <span key={step} className={`h-1 flex-1 rounded-full ${step <= state.step ? 'bg-brand-action' : 'bg-slate-200'}`} />)}
           </div>
         )}
 
@@ -361,7 +361,7 @@ export default function ReportSheet({ city, cities, wards, onChooseCity, dailyLi
         {picking && <div className="shrink-0 border-t border-slate-200 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button type="button" disabled={state.step === 2 ? !state.category : !state.severity}
             onClick={() => update({ step: state.step + 1 })}
-            className="min-h-12 w-full rounded-xl bg-rose-700 font-semibold text-white disabled:bg-rose-200 disabled:text-rose-900">
+            className="min-h-12 w-full rounded-xl bg-brand-action font-semibold text-white disabled:bg-brand-growth disabled:text-brand-deep">
             Next
           </button>
         </div>}

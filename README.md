@@ -1,4 +1,4 @@
-# Civic Reporter
+# OurCity
 
 Civic garbage-reporting web app for Indian cities. Anyone can report a pile of
 waste from their phone in four taps. The city's workers clear it with photo
@@ -13,7 +13,8 @@ Edge Functions), run locally with the Supabase CLI or against a cloud project.
 
 | Area | Who | Where | Login |
 | --- | --- | --- | --- |
-| [Public map and reporting](#public-map-and-reporting) | anyone | `/`, `/report/<id>` | none (anonymous) |
+| OurCity landing page | anyone | `/` | none |
+| [Public map and reporting](#public-map-and-reporting) | anyone | `/map`, `/report/<id>` | none (anonymous) |
 | [Spot lifecycle](#spot-lifecycle): driver route sheets, chronic spots, impact numbers | drivers, public | `/route/<code>`, `/chronic/<city>`, `/impact/<city>` | none (the URL is the key) |
 | [Community verification](#spot-lifecycle) | anyone viewing a cleared spot | detail panel | none |
 | [Ward boundaries](#ward-boundaries) | everyone | map layer | none |
@@ -103,6 +104,20 @@ Fill in `.env.local`:
 Open http://localhost:5173.
 
 ## Public map and reporting
+
+The landing page at `/` uses the same map renderer and ward data as `/map`.
+Older links such as `/?city=mumbai` and `/?report=1` still open the map.
+New QR codes point to `/map?city=<slug>&report=1`.
+
+The landing page’s [illustrative cleanup comparison](public/landing/cleanup-comparison.webp)
+was generated with built-in ImageGen. It is separate from the live report feed.
+
+<details>
+<summary>Cleanup comparison image prompt</summary>
+
+> Use case: photorealistic-natural. Asset: one website before/after illustration as an edge-to-edge diptych. Show the exact same quiet residential street corner in Delhi, India, from a locked identical perspective and framing in both halves, camera looking perpendicular at a weathered light-blue and ochre plaster wall, raised concrete curb with small weeds and a leafy tree along the wall, overcast warm morning light. Left half: loose bags and visible non-graphic household litter beside the curb. Right half: exactly the same scene after crews removed only the garbage; preserve wall, tree, curb, light and camera position. Each half must be the same size, divider exactly in the horizontal center, wide landscape composition, identical placement of all permanent elements for an interactive comparison slider. Documentary photography, modest realistic scenery, no people, no legible text, no logos, no borders, no labels, no watermark.
+
+</details>
 
 Mobile-first and map-dominant: every control floats over the map.
 
@@ -254,6 +269,26 @@ production Site URL in Supabase Auth and allow the deployed callback paths
 link creation and push notifications also use Supabase Edge Functions. Private
 keys and dispatch secrets belong in Supabase, outside the Vite build.
 
+## Cleanup Driver and community verification
+
+The native Android app provides public ward-based task discovery and driving
+directions. Drivers sign in with their office-issued worker account to capture
+and upload GPS-based cleanup evidence. Android and the web worker app share the
+`clearances` workflow, office review, and report/spot status transitions.
+
+The public report panel shows both photos and the verification state after
+the database accepts a cleanup. Citizens can verify the cleanup or send a
+reason for reporting it incorrect. Rejection reopens the work and keeps the
+original report and submitted cleanup evidence in history.
+
+See [the Android guide](android-driver/README.md) for the build, Cloud rollout
+order, worker sign-in and API contracts. Run the driver database regression
+against **local** Supabase. From PowerShell at the repository root:
+
+```powershell
+Get-Content -Raw supabase/tests/cleanup_driver.sql | docker exec -i supabase_db_civic-reporter psql -X -U postgres -v ON_ERROR_STOP=1
+```
+
 ## City boundary validation and maintenance
 
 PostGIS checks the selected city against its imported ward polygons with `ST_Covers`.
@@ -262,7 +297,7 @@ point in another city is outside. The simplified display outline and rectangular
 map extent are used only for presentation. The form checks GPS, pin edits and
 city changes, then checks again before uploading. The database also validates direct
 inserts and location updates. The missed-collection RPC now requires `p_city_id`.
-Deploy the web client and migrations together. The Android read endpoint is unchanged.
+Deploy the web client and migrations together.
 
 The demo uses the existing exported ward files. After changing ward geometry, run
 the existing import and export for the same city and database, then rerun the audit.

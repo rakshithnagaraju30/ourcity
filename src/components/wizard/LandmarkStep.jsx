@@ -16,7 +16,7 @@ export default function LandmarkStep({ state, dailyLimit, onChange, onSubmit }) 
       <div className="sticky bottom-0 mt-auto bg-white pt-4">
         {submitError && <p role="alert" className="mb-2 text-sm text-rose-800">{submitError}</p>}
         {rateLimited && <p role="status" className="mb-2 text-sm text-slate-600">{rateLimitText(dailyLimit)}</p>}
-        <button type="submit" disabled={Boolean(submitting) || rateLimited} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold disabled:opacity-50 ${skip && !submitError ? 'bg-slate-100 text-slate-900' : 'bg-rose-700 text-white'}`}>
+        <button type="submit" disabled={Boolean(submitting) || rateLimited} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold disabled:opacity-50 ${skip && !submitError ? 'bg-slate-100 text-slate-900' : 'bg-brand-action text-white'}`}>
           {submitting ? <><Spinner /> Submitting…</> : submitError ? 'Retry submission' : skip ? 'Skip and submit' : 'Submit report'}
         </button>
       </div>

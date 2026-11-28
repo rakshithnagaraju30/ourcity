@@ -1,0 +1,12 @@
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="driver-session.xml" />
+        <exclude domain="file" path="cleanup-queue" />
+        <exclude domain="database" path="androidx.work.workdb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="driver-session.xml" />
+        <exclude domain="file" path="cleanup-queue" />
+        <exclude domain="database" path="androidx.work.workdb" />
+    </device-transfer>
+</data-extraction-rules>

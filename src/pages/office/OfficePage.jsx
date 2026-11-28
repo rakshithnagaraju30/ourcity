@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { opsSupabase } from '../../lib/opsSupabase'
 import { Spinner } from '../../components/icons'
 import EmailSignIn from '../../components/EmailSignIn'
+import OurCityWordmark from '../../components/OurCityWordmark'
 import Overview from './Overview'
 import Workers from './Workers'
 import Spots from './Spots'
@@ -48,7 +49,7 @@ export default function OfficePage() {
   }, [])
 
   useEffect(() => {
-    document.title = 'Our City — Office'
+    document.title = 'OurCity — Office'
     Promise.resolve().then(() => resolve())
     const { data } = opsSupabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN') resolve()
@@ -68,7 +69,7 @@ export default function OfficePage() {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-neutral-50">
         <p className="text-base text-neutral-500">Couldn't reach the server.</p>
-        <button type="button" onClick={() => resolve()} className="h-12 rounded-full bg-neutral-900 px-6 text-base font-medium text-white">
+        <button type="button" onClick={() => resolve()} className="h-12 rounded-full bg-brand-blue px-6 text-base font-medium text-white">
           Try again
         </button>
       </main>
@@ -80,9 +81,10 @@ export default function OfficePage() {
 
   const { office, admin } = state
   return (
-    <div className="flex min-h-dvh bg-neutral-50 text-neutral-900">
-      <nav className="flex w-56 shrink-0 flex-col border-r border-neutral-200 bg-white p-4" aria-label="Office">
-        <p className="px-3 text-base font-medium">{office.name}</p>
+    <div className="flex min-h-dvh bg-brand-canvas text-brand-ink">
+      <nav className="flex w-56 shrink-0 flex-col border-r border-brand-border bg-white p-4" aria-label="Office">
+        <OurCityWordmark className="mb-4 ml-3 w-36" />
+        <p className="px-3 text-base font-medium text-brand-deep">{office.name}</p>
         <p className="px-3 text-xs text-neutral-400">{admin.name}</p>
         <ul className="mt-6 flex flex-col gap-1">
           {SCREENS.map((s) => (
@@ -92,7 +94,7 @@ export default function OfficePage() {
                 aria-current={screen === s.id ? 'page' : undefined}
                 onClick={() => setScreen(s.id)}
                 className={`h-10 w-full rounded-lg px-3 text-left text-sm ${
-                  screen === s.id ? 'bg-neutral-900 font-medium text-white' : 'text-neutral-700 hover:bg-neutral-100'
+                  screen === s.id ? 'bg-brand-blue font-medium text-white' : 'text-brand-deep hover:bg-brand-light'
                 }`}
               >
                 {s.label}

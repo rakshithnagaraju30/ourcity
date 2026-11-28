@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { isInCityWards } from '../lib/wardGeometry'
+import { CLEANUP_REVIEW_UPDATE } from '../lib/cleanupReview'
 
 const DEBOUNCE_MS = 300
 export const VIEW_LIMIT = 1000 // must match the limit in reports_in_view()
@@ -53,12 +54,20 @@ export function useReports(map, cityId, wards) {
       timer = setTimeout(fetchInView, delay)
     }
 
-    const onMoveEnd = () => scheduleFetch(DEBOUNCE_MS)
+    const refresh = () => {
+      if (!document.hidden) scheduleFetch(DEBOUNCE_MS)
+    }
     scheduleFetch(0)
-    map.on('moveend', onMoveEnd)
+    map.on('moveend', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener(CLEANUP_REVIEW_UPDATE, refresh)
+    const interval = setInterval(refresh, 60_000)
 
     return () => {
-      map.off('moveend', onMoveEnd)
+      map.off('moveend', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener(CLEANUP_REVIEW_UPDATE, refresh)
+      clearInterval(interval)
       clearTimeout(timer)
       controller?.abort()
     }

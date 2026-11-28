@@ -78,8 +78,8 @@ function AreaCard({ reportId }) {
 export default function ReportSuccess({ reportId, onDone, onReportAnother }) {
   return (
     <div className="mt-6 text-center">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50">
-        <CheckIcon className="size-6 text-emerald-600" />
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-growth">
+        <CheckIcon className="size-6 text-brand-action" />
       </div>
       <p role="status" className="mt-3 text-base font-medium text-neutral-900">
         Report submitted

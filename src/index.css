@@ -1,6 +1,16 @@
 @import "tailwindcss";
 
-@theme {
+@theme static {
+  --color-brand-blue: #064b91;
+  --color-brand-deep: #033568;
+  --color-brand-light: #edf5fc;
+  --color-brand-border: #d5e5f4;
+  --color-brand-green: #30952d;
+  --color-brand-action: #267923;
+  --color-brand-growth: #edf7ed;
+  --color-brand-canvas: #f8fafc;
+  --color-brand-ink: #343d49;
+
   /* Report detail panel: slides in from the left on desktop. */
   --animate-panel-in: panel-in 250ms ease-out;
 

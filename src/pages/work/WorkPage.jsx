@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { opsSupabase } from '../../lib/opsSupabase'
 import { NOT_REGISTERED, WORKER_AUTH_MODE, loadMyWorker, rememberSignIn, sessionExpired, signOut, workerAuth } from '../../lib/workerAuth'
 import { Spinner } from '../../components/icons'
+import OurCityWordmark from '../../components/OurCityWordmark'
 import Today from './Today'
 import { installManifest, registerServiceWorker } from './pwa'
 
@@ -134,7 +135,8 @@ function SignIn({ message }) {
 
   return (
     <main className="min-h-dvh bg-white px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-8 text-neutral-900">
-      <h1 className="text-xl font-medium">Sign in to Work</h1>
+      <OurCityWordmark className="mb-4 w-36" />
+      <h1 className="text-xl font-medium text-brand-deep">Sign in to Work</h1>
       {message && (
         <p role="alert" className="mt-4 rounded-xl border-2 border-red-600 p-3 text-base font-medium text-red-700">
           {message}
@@ -160,7 +162,7 @@ function SignIn({ message }) {
             placeholder="98765 43210"
             className="h-14 rounded-xl border-2 border-neutral-400 px-4 text-lg"
           />
-          <button type="submit" disabled={busy} className="h-14 rounded-full bg-neutral-900 text-lg font-medium text-white disabled:bg-neutral-400">
+          <button type="submit" disabled={busy} className="h-14 rounded-full bg-brand-action text-lg font-medium text-white disabled:bg-neutral-400">
             {busy ? 'Sending…' : 'Send code'}
           </button>
         </form>
@@ -177,7 +179,7 @@ function SignIn({ message }) {
             onChange={(e) => setCode(e.target.value)}
             className="h-14 rounded-xl border-2 border-neutral-400 px-4 text-lg tracking-widest"
           />
-          <button type="submit" disabled={busy} className="h-14 rounded-full bg-neutral-900 text-lg font-medium text-white disabled:bg-neutral-400">
+          <button type="submit" disabled={busy} className="h-14 rounded-full bg-brand-action text-lg font-medium text-white disabled:bg-neutral-400">
             {busy ? 'Checking…' : 'Sign in'}
           </button>
         </form>

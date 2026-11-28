@@ -47,18 +47,18 @@ export default function WardLeaderboard({ city, wards, onNavigate }) {
   }
   return (
     <>
-      <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-7">
-        <div><h1 className="text-xl font-bold">Ward Leaderboard</h1><p className="mt-1 text-sm text-slate-500">{city.name} wards ranked by {metric}{mode === 'missed' ? ' in the last 30 days' : ''}</p></div>
-        <a onClick={onNavigate} aria-label="Close leaderboard and return to map" href={`/?city=${slug}`} className="rounded-full p-2 hover:bg-slate-100"><XIcon /></a>
+      <header className="flex items-center justify-between gap-3 border-b border-brand-border px-5 py-4 sm:px-7">
+        <div><h1 className="text-xl font-bold text-brand-deep">Ward Leaderboard</h1><p className="mt-1 text-sm text-brand-ink">{city.name} wards ranked by {metric}{mode === 'missed' ? ' in the last 30 days' : ''}</p></div>
+        <a onClick={onNavigate} aria-label="Close leaderboard and return to map" href={`/map?city=${slug}`} className="rounded-full p-2 text-brand-blue hover:bg-brand-light"><XIcon /></a>
       </header>
       <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:p-6 lg:grid-cols-[1fr_1fr]">
         <section className="order-2 min-w-0 lg:order-1 lg:flex lg:min-h-0 lg:flex-col">
-          <div className="flex flex-wrap justify-between gap-2 text-sm">
-            <a href={`/missed-collection-analytics?city=${slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-rose-800 underline">Missed collection analytics<span className="sr-only"> (opens in a new tab)</span></a>
+          <div className="flex flex-wrap justify-between gap-2 text-sm text-brand-blue underline-offset-4">
+            <a href={`/missed-collection-analytics?city=${slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Missed collection analytics<span className="sr-only"> (opens in a new tab)</span></a>
             <a href={`/analytics/${slug}`} className="underline">See city analytics</a>
             <button disabled={!filtered.length} className="underline disabled:text-slate-400" onClick={download}>Download listed wards (CSV)</button>
           </div>
-          <h2 className="mt-5 mb-2 text-sm font-semibold text-slate-600">Wards by {metric}</h2>
+          <h2 className="mt-5 mb-2 text-sm font-semibold text-brand-deep">Wards by {metric}</h2>
           <div className="lg:overflow-y-auto">
             {!wards && <p role="status" className="p-3 text-slate-500">Ward boundaries are unavailable or still loading.</p>}
             {mode === 'missed' && !missed && <p role="status">{missedError ? 'Missed-collection counts are unavailable.' : 'Loading missed collections…'}</p>}
@@ -66,22 +66,22 @@ export default function WardLeaderboard({ city, wards, onNavigate }) {
             {wards && !filtered.length && <p role="status">No matching wards.</p>}
             <ol>{filtered.map(({ward, count, rank, percent}) => {
               const p = ward.properties
-              return <li key={p.code} id={`ward-rank-${p.code}`} className={`border-b border-slate-200 ${selected === p.code ? 'bg-red-50' : ''}`}>
-                <button aria-expanded={selected === p.code} className="flex min-h-16 w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-slate-50" onClick={() => setSelected(selected === p.code ? null : p.code)}>
-                  <span className={`w-7 shrink-0 text-center font-bold ${rank && rank <= 3 ? 'text-red-600' : 'text-slate-500'}`}>{rank ?? '—'}</span>
-                  <span className="min-w-0 flex-1"><strong>{p.name}</strong> <span className="text-xs text-slate-500">{p.zone} #{p.code}</span>
+              return <li key={p.code} id={`ward-rank-${p.code}`} className={`border-b border-brand-border ${selected === p.code ? 'bg-brand-light' : ''}`}>
+                <button aria-expanded={selected === p.code} className="flex min-h-16 w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-brand-light focus-visible:outline-brand-blue" onClick={() => setSelected(selected === p.code ? null : p.code)}>
+                  <span className={`w-7 shrink-0 rounded-md py-1 text-center font-bold ${rank && rank <= 3 ? 'bg-brand-light text-brand-blue' : 'text-slate-500'}`}>{rank ?? '—'}</span>
+                  <span className="min-w-0 flex-1"><strong className="text-brand-deep">{p.name}</strong> <span className="text-xs text-slate-500">{p.zone} #{p.code}</span>
                     <span className="mt-1 block text-xs text-slate-600">{p.total_count ?? '—'} reports · {percent == null ? '—' : percent + '%'} resolved</span></span>
                   <strong aria-label={`${count ?? 'Unknown'} ${metric}`}>{count ?? '—'}</strong>
                 </button>
-                {selected === p.code && <div className="flex flex-wrap gap-4 px-4 pb-3 text-sm"><span>{p.authority}</span><a onClick={onNavigate} className="underline" href={`/?city=${slug}&ward=${encodeURIComponent(p.code)}`}>Show on map</a><a className="underline" href={`/chronic/${slug}?ward=${encodeURIComponent(p.name)}`}>Recurring spots</a></div>}
+                {selected === p.code && <div className="flex flex-wrap gap-4 px-4 pb-3 text-sm text-brand-blue"><span>{p.authority}</span><a onClick={onNavigate} className="underline" href={`/map?city=${slug}&ward=${encodeURIComponent(p.code)}`}>Show on map</a><a className="underline" href={`/chronic/${slug}?ward=${encodeURIComponent(p.name)}`}>Recurring spots</a></div>}
               </li>
             })}</ol>
           </div>
         </section>
         <section aria-label="Ward search and map" className="order-1 min-w-0 lg:order-2">
-          <div className="flex gap-2"><input aria-label="Find your ward by name or number" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find your ward: name or number" className="min-w-0 flex-1 rounded-2xl bg-slate-100 px-4 py-3 text-sm" /><button onClick={locate} disabled={!features.length} className="flex items-center gap-2 rounded-2xl bg-slate-100 px-3 text-sm font-semibold"><LocateIcon className="size-4 text-orange-600" />Near me</button></div>
+          <div className="flex gap-2"><input aria-label="Find your ward by name or number" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find your ward: name or number" className="min-w-0 flex-1 rounded-2xl border border-brand-border bg-brand-light px-4 py-3 text-sm text-brand-deep focus-visible:outline-brand-blue" /><button onClick={locate} disabled={!features.length} className="flex items-center gap-2 rounded-2xl border border-brand-border bg-brand-light px-3 text-sm font-semibold text-brand-blue hover:bg-brand-border disabled:opacity-60"><LocateIcon className="size-4" />Near me</button></div>
           {locationMessage && <p role="status" className="mt-2 text-sm">{locationMessage}</p>}
-          <div className="my-3 flex flex-wrap gap-2">{[['open','All unresolved reports'],['missed','Door-to-door missed']].map(([id,label]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)} className={`rounded-full px-3 py-2 text-sm font-semibold ${mode === id ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{label}</button>)}</div>
+          <div className="my-3 flex flex-wrap gap-2">{[['open','All unresolved reports'],['missed','Door-to-door missed']].map(([id,label]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)} className={`rounded-full border px-3 py-2 text-sm font-semibold ${mode === id ? 'border-brand-blue bg-brand-blue text-white' : 'border-brand-border bg-brand-light text-brand-deep hover:bg-brand-border'}`}>{label}</button>)}</div>
           {features.length > 0 && <div className="mx-auto max-w-[min(100%,35dvh)] lg:max-w-full"><WardRankMap wards={features} rows={rows} metric={metric} selected={selected} onSelect={reveal} /></div>}
         </section>
       </div>

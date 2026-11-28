@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { CLEANUP_REVIEW_UPDATE } from '../lib/cleanupReview'
 
 // Ward boundaries + counts, kept apart on purpose:
 //   boundaries — static /boundaries/<slug>.json, generated once, cached by the
@@ -92,6 +93,18 @@ export function useWards(city) {
 
   // Call after reports change: only the counts are fetched again.
   const refreshCounts = useCallback(() => setVersion((v) => v + 1), [])
+
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) refreshCounts() }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener(CLEANUP_REVIEW_UPDATE, refresh)
+    const interval = setInterval(refresh, 60_000)
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener(CLEANUP_REVIEW_UPDATE, refresh)
+      clearInterval(interval)
+    }
+  }, [refreshCounts])
 
   const current = result.cityId === cityId ? result : { wards: null, outline: null }
   return { wards: current.wards, outline: current.outline, refreshCounts }

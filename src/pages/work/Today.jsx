@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import OurCityWordmark from '../../components/OurCityWordmark'
 import { opsSupabase } from '../../lib/opsSupabase'
 import { formatPlate, vehicleClassLabel } from '../../lib/vehicleClasses'
 import { compressImage } from '../../lib/compressImage'
@@ -284,6 +285,7 @@ export default function Today({ worker, settings, onSignedOut }) {
       />
 
       <header className="sticky top-0 z-10 border-b border-neutral-300 bg-white px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3">
+        <OurCityWordmark className="mb-2 w-28" />
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="truncate text-lg font-medium">{worker.name}</h1>
           {data?.vehicles?.length > 0 && (
@@ -303,13 +305,13 @@ export default function Today({ worker, settings, onSignedOut }) {
           aria-valuemax={total}
           aria-valuenow={done.length}
         >
-          <div className="h-2 rounded-full bg-neutral-900" style={{ width: `${pct}%` }} />
+          <div className="h-2 rounded-full bg-brand-blue" style={{ width: `${pct}%` }} />
         </div>
       </header>
 
       <div className="flex flex-col gap-2 px-4 pt-3" aria-live="polite">
         {queued.length > 0 && (
-          <p className="inline-flex h-10 w-fit items-center rounded-full bg-neutral-900 px-4 text-[15px] font-medium text-white">
+          <p className="inline-flex h-10 w-fit items-center rounded-full bg-brand-blue px-4 text-[15px] font-medium text-white">
             {queued.length} waiting to upload
           </p>
         )}
@@ -358,10 +360,10 @@ export default function Today({ worker, settings, onSignedOut }) {
           <li
             key={d.id}
             className={`mb-2 flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-[15px] ${
-              d.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-white text-neutral-700'
+              d.ok ? 'bg-brand-growth text-brand-action' : 'bg-white text-neutral-700'
             }`}
           >
-            {d.ok ? <CheckIcon className="size-6 shrink-0 text-emerald-700" /> : <span className="size-6 shrink-0" aria-hidden="true" />}
+            {d.ok ? <CheckIcon className="size-6 shrink-0 text-brand-action" /> : <span className="size-6 shrink-0" aria-hidden="true" />}
             <span className="min-w-0 flex-1 truncate font-medium">{d.label}</span>
             <span className="shrink-0">
               {d.note}
@@ -429,7 +431,7 @@ function SpotCard({ report, card, skipOpen, onClear, onToggleSkip, onSkip }) {
           onClick={onClear}
           disabled={checking}
           className={`flex h-12 items-center justify-center gap-2 rounded-full text-base font-medium ${
-            checking ? 'cursor-not-allowed bg-neutral-300 text-neutral-600' : 'bg-neutral-900 text-white'
+            checking ? 'cursor-not-allowed bg-neutral-300 text-neutral-600' : 'bg-brand-blue text-white'
           }`}
         >
           {checking ? (

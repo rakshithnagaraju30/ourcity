@@ -102,7 +102,7 @@ export default function VanDidntComeSheet({ city, map, onClose }) {
               {result.status === 'already_reported' ? 'Already noted from this phone' : 'Noted'} for {result.ward_name}, {day}.
             </p>
             <p className="mt-1 text-sm text-neutral-500">These reports are counted against the contractor responsible for this ward.</p>
-            <button type="button" onClick={onClose} className="mt-5 h-14 w-full rounded-full bg-neutral-900 text-base font-medium text-white">
+            <button type="button" onClick={onClose} className="mt-5 h-14 w-full rounded-full bg-brand-action text-base font-medium text-white">
               Done
             </button>
           </div>
@@ -133,7 +133,7 @@ export default function VanDidntComeSheet({ city, map, onClose }) {
                   aria-checked={day === d}
                   onClick={() => setDay(d)}
                   className={`h-12 rounded-full text-base font-medium ${
-                    day === d ? 'bg-neutral-900 text-white' : 'border border-neutral-200 bg-white text-neutral-900'
+                    day === d ? 'bg-brand-blue text-white' : 'border border-neutral-200 bg-white text-neutral-900'
                   }`}
                 >
                   {d === 'today' ? 'Today' : 'Yesterday'}
@@ -148,7 +148,7 @@ export default function VanDidntComeSheet({ city, map, onClose }) {
               type="button"
               onClick={confirm}
               disabled={!ready || busy || boundary.status !== 'inside'}
-              className="mt-4 h-14 w-full rounded-full bg-neutral-900 text-base font-medium text-white disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+              className="mt-4 h-14 w-full rounded-full bg-brand-action text-base font-medium text-white disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
             >
               {busy ? 'Sending…' : 'Confirm'}
             </button>

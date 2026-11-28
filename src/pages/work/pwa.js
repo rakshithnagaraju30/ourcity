@@ -14,7 +14,7 @@ export function installManifest() {
   theme.name = 'theme-color'
   theme.content = '#171717'
   document.head.append(theme)
-  document.title = 'Our City — Work'
+  document.title = 'OurCity — Work'
 }
 
 export async function registerServiceWorker() {

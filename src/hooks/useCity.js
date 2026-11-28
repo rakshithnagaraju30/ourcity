@@ -23,7 +23,7 @@ function save(slug) {
 
 // The cities the app offers (cities.is_active) and the one being viewed:
 // the saved choice, else DEFAULT_CITY_SLUG, else the first.
-export function useCities() {
+export function useCities({ syncUrl = true } = {}) {
   const [cityRows, setCities] = useState(null)
   const cities = cityRows ?? EMPTY_CITIES
   const [error, setError] = useState(null)
@@ -49,12 +49,12 @@ export function useCities() {
   const choose = useCallback((next) => {
     setSlug(next)
     save(next)
-    if (['/', '/leaderboard', '/leaderboard/', '/missed-collection-analytics', '/missed-collection-analytics/'].includes(window.location.pathname)) {
+    if (syncUrl && /^\/(?:(?:map|leaderboard|missed-collection-analytics)\/?)?$/.test(window.location.pathname)) {
       const url = new URL(window.location.href)
       url.searchParams.set('city', next)
       window.history.replaceState(window.history.state, '', url)
     }
-  }, [])
+  }, [syncUrl])
 
   const city =
     cities.find((c) => c.slug === slug) ?? cities.find((c) => c.slug === DEFAULT_CITY_SLUG) ?? cities[0] ?? null

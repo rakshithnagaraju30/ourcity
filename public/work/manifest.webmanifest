@@ -1,13 +1,13 @@
 {
-  "name": "Our City — Work",
-  "short_name": "Work",
+  "name": "OurCity Work",
+  "short_name": "OurCity Work",
   "description": "Today's spots to clear in your area.",
   "start_url": "/work/",
   "scope": "/work/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#171717",
+  "theme_color": "#064B91",
   "icons": [
     { "src": "/work/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "/work/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

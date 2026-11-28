@@ -3,6 +3,7 @@ import { isPublicCitySlug } from './lib/region'
 
 // Each page is its own chunk, so the driver page never downloads the map library.
 const App = lazy(() => import('./App.jsx'))
+const LandingPage = lazy(() => import('./pages/landing/LandingPage.jsx'))
 const DriverPage = lazy(() => import('./pages/DriverPage.jsx'))
 const ChronicPage = lazy(() => import('./pages/ChronicPage.jsx'))
 const ImpactPage = lazy(() => import('./pages/ImpactPage.jsx'))
@@ -18,6 +19,10 @@ const MissedCollectionAnalytics = lazy(() => import('./pages/MissedCollectionAna
 function pickPage(pathname) {
   const [, section, param] = pathname.split('/')
   const value = param ? decodeURIComponent(param) : ''
+  if (pathname === '/') {
+    const query = new URLSearchParams(window.location.search)
+    if (!query.has('city') && !query.has('ward') && query.get('report') !== '1') return <LandingPage />
+  }
   if (['analytics', 'impact', 'chronic'].includes(section) && !isPublicCitySlug(value)) return <PublicDashboard />
   if (section === 'missed-collection-analytics') return <MissedCollectionAnalytics />
   if (section === 'analytics') return value ? <ImpactPage citySlug={value} /> : <PublicDashboard />
@@ -33,7 +38,7 @@ function pickPage(pathname) {
 // Worker and office pages need the real database (no demo mode).
 function OpsOnly({ children }) {
   if (import.meta.env.VITE_DEMO === 'true') {
-    return <main className="p-6"><p>Department workspaces require a connected database.</p><a className="mt-4 inline-block text-sky-800 underline" href="/">Return to community map</a></main>
+    return <main className="p-6"><p>Department workspaces require a connected database.</p><a className="mt-4 inline-block text-brand-blue underline" href="/map">Return to community map</a></main>
   }
   return children
 }

@@ -77,7 +77,7 @@ function panelPadding(map) {
 }
 const NO_PADDING = { top: 0, right: 0, bottom: 0, left: 0 }
 
-export default function ReportMap({ city, reports, wards, wardOutline, selected, onSelectReport, onMapReady }) {
+export default function ReportMap({ city, reports, wards, wardOutline, selected, onSelectReport, onMapReady, preview = false }) {
   const containerRef = useRef(null)
   const onMapReadyRef = useRef(onMapReady)
   const onSelectRef = useRef(onSelectReport)
@@ -101,6 +101,7 @@ export default function ReportMap({ city, reports, wards, wardOutline, selected,
   // Create the map once, at the first city. Later city changes move the
   // camera instead of rebuilding the map.
   const hasCity = Boolean(city)
+  const fitPadding = preview ? 28 : null
 
   useEffect(() => {
     if (!hasCity) return
@@ -111,11 +112,12 @@ export default function ReportMap({ city, reports, wards, wardOutline, selected,
       transformRequest: addCartoKey,
       // Opens framed on the whole city when its extent is known.
       ...(cityExtent(city)
-        ? { bounds: cityExtent(city), fitBoundsOptions: { padding: cityFitPadding() } }
+        ? { bounds: cityExtent(city), fitBoundsOptions: { padding: fitPadding ?? cityFitPadding() } }
         : { center: [city.center_lng, city.center_lat], zoom: city.default_zoom ?? 11 }),
       maxBounds: cityMapBounds(city), // this city and its surroundings
       minZoom: MAP_MIN_ZOOM,
-      attributionControl: { compact: false },
+      attributionControl: { compact: preview },
+      ...(preview && { cooperativeGestures: true, dragRotate: false }),
     })
 
     instance.on('load', () => {
@@ -275,7 +277,7 @@ export default function ReportMap({ city, reports, wards, wardOutline, selected,
       setMap(null)
       onMapReadyRef.current?.(null)
     }
-  }, [hasCity])
+  }, [hasCity, fitPadding, preview])
 
   // Switching city jumps the camera; moveend then refetches that area.
   useEffect(() => {
@@ -284,9 +286,9 @@ export default function ReportMap({ city, reports, wards, wardOutline, selected,
     savedCameraRef.current = null
     map.setMaxBounds(cityMapBounds(city))
     const extent = cityExtent(city)
-    if (extent) map.fitBounds(extent, { padding: cityFitPadding(), animate: false })
+    if (extent) map.fitBounds(extent, { padding: fitPadding ?? cityFitPadding(), animate: false })
     else map.jumpTo({ center: [city.center_lng, city.center_lat], zoom: city.default_zoom ?? 11 })
-  }, [map, city])
+  }, [map, city, fitPadding])
 
   // Client-side filter on the already-loaded reports; no refetch. Filtering
   // the data (not the layer) keeps cluster counts in step with the filter.
@@ -351,7 +353,7 @@ export default function ReportMap({ city, reports, wards, wardOutline, selected,
     <div className="absolute inset-0">
       <div
         ref={containerRef}
-        className="h-full w-full [&_.maplibregl-ctrl-bottom-right]:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]!"
+        className={preview ? 'h-full w-full' : 'h-full w-full [&_.maplibregl-ctrl-bottom-right]:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]!'}
       />
       <WardCard ref={wardCardRef} onClose={() => clearWardRef.current()} />
     </div>

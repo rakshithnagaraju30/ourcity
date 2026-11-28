@@ -37,11 +37,11 @@ export default function CityPicker({ cities, currentSlug, onChoose, onClose }) {
                     onClose()
                   }}
                   className={`flex h-12 w-full items-center justify-between rounded-lg px-3 text-left text-base ${
-                    current ? 'font-medium text-neutral-900' : 'text-neutral-900 hover:bg-neutral-50'
+                    current ? 'font-medium text-brand-deep' : 'text-brand-ink hover:bg-brand-light'
                   }`}
                 >
                   {c.name}
-                  {current && <CheckIcon className="size-5 text-neutral-900" />}
+                  {current && <CheckIcon className="size-5 text-brand-action" />}
                 </button>
               </li>
             )

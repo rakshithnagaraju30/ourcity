@@ -47,7 +47,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data?.text() }
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Our City', {
+    self.registration.showNotification(data.title || 'OurCity', {
       body: data.body || '',
       tag: data.tag,
       icon: '/work/icon-192.png',

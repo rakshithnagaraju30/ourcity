@@ -31,11 +31,11 @@ export default function ChronicPage({ citySlug }) {
   const groups = status === 'ok' ? groupByCause(ward ? spots.filter((s) => s.ward === ward) : spots) : []
 
   return (
-    <main className="min-h-dvh bg-neutral-50 px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+    <main className="min-h-dvh bg-brand-canvas px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-2xl">
         <CityPublicNav slug={citySlug} current="Recurring spots" />
-        <h1 className="text-2xl font-semibold text-neutral-900">Recurring spots{city ? ` · ${city.name}` : ''}</h1>
-        {ward && <p className="mt-2 text-sm">{ward} · <a className="text-sky-800 underline" href={`/chronic/${encodeURIComponent(citySlug)}`}>View all wards</a></p>}
+        <h1 className="text-2xl font-semibold text-brand-deep">Recurring spots{city ? ` · ${city.name}` : ''}</h1>
+        {ward && <p className="mt-2 text-sm">{ward} · <a className="text-brand-blue underline" href={`/chronic/${encodeURIComponent(citySlug)}`}>View all wards</a></p>}
         <p className="mt-2 text-sm text-neutral-600">Places reported again after cleanup, grouped by suggested remedy.</p>
 
         {status === 'loading' && <p className="mt-6 text-sm text-neutral-400">Loading…</p>}

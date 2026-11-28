@@ -18,7 +18,7 @@ function Stat({ label, value, note }) {
   return (
     <li className="rounded-xl border border-neutral-200 bg-white p-5">
       <p className="text-sm text-neutral-500">{label}</p>
-      <p className="mt-1 text-4xl font-medium text-neutral-900">{value ?? '—'}</p>
+      <p className="mt-1 text-4xl font-medium text-brand-deep">{value ?? '—'}</p>
       <p className="mt-1 text-sm text-neutral-500">{value == null ? NOT_ENOUGH : note}</p>
     </li>
   )
@@ -38,10 +38,10 @@ export default function ImpactPage({ citySlug }) {
   const totals = summary?.find((row) => row.city_id === city?.id)
 
   return (
-    <main className="min-h-dvh bg-neutral-50 px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+    <main className="min-h-dvh bg-brand-canvas px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-2xl">
         <CityPublicNav slug={citySlug} current="City analytics" />
-        <h1 className="text-2xl font-semibold text-neutral-900">City analytics{city ? ` · ${city.name}` : ''}</h1>
+        <h1 className="text-2xl font-semibold text-brand-deep">City analytics{city ? ` · ${city.name}` : ''}</h1>
         {totals && <dl className="mt-5 grid grid-cols-3 gap-3 rounded-xl border border-neutral-200 bg-white p-4">
           {[
             ['Open now', totals.open_reports], ['Cleared', totals.cleared_reports], ['Filed in 30 days', totals.reported_last_30_days],

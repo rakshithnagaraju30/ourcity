@@ -24,10 +24,14 @@ do $$ begin raise exception 'Explicit cloud confirmation of the database hostnam
 begin isolation level repeatable read;
 \endif
 set local search_path = public, extensions;
+select to_regclass('public.clearance_votes') is not null as has_clearance_votes \gset
 \if :apply
 lock table reports, spots, cities, jurisdictions, report_jurisdictions, report_seen,
   clearances, clearance_issues, report_assignments, photo_redactions, route_items, clear_votes
   in share row exclusive mode;
+\if :has_clearance_votes
+lock table clearance_votes in share row exclusive mode;
+\endif
 \endif
 
 create temp table audit on commit drop as
@@ -43,6 +47,14 @@ create temp view bad_reports as select id from audit where entity='reports' and 
 create temp view bad_spots as select id from audit where entity='spots' and reason in ('outside','invalid_coordinates');
 create temp view touched_spots as select id from bad_spots union select spot_id from reports join bad_reports using(id);
 create temp view route_dependencies as select ri.* from route_items ri where ri.spot_id in (select id from bad_spots);
+\if :has_clearance_votes
+create temp view driver_vote_backups as
+  select 'clearance_votes' as entity,to_jsonb(v) as record
+  from clearance_votes v join clearances c on c.id=v.clearance_id
+  where c.report_id in (select id from bad_reports);
+\else
+create temp view driver_vote_backups as select null::text as entity,null::jsonb as record where false;
+\endif
 create temp view backups as
   select 'reports' entity,to_jsonb(r) record from reports r join bad_reports using(id)
   union all select 'spots',to_jsonb(s) from spots s join touched_spots using(id)
@@ -53,9 +65,10 @@ create temp view backups as
   union all select 'clearances',to_jsonb(x) from clearances x where report_id in (select id from bad_reports)
   union all select 'photo_redactions',to_jsonb(x) from photo_redactions x where report_id in (select id from bad_reports)
   union all select 'route_items',to_jsonb(x) from route_dependencies x
-  union all select 'clear_votes',to_jsonb(x) from clear_votes x where route_item_id in (select id from route_dependencies);
+  union all select 'clear_votes',to_jsonb(x) from clear_votes x where route_item_id in (select id from route_dependencies)
+  union all select entity,record from driver_vote_backups;
 select entity as backup_table,count(*) from backups group by entity order by entity;
-select entity, coalesce(record->>'id',record->>'report_id',record->>'route_item_id') as dependent_id,
+select entity, coalesce(record->>'id',record->>'report_id',record->>'route_item_id',record->>'clearance_id') as dependent_id,
   record->>'report_id' as report_id, record->>'spot_id' as spot_id
 from backups where entity not in ('reports','spots');
 select conrelid::regclass as dependent_table, pg_get_constraintdef(oid) as relationship
@@ -85,6 +98,9 @@ insert into boundary_archive.rows(batch,entity,record) select txid_current(),ent
 create temp table impacted on commit drop as select distinct spot_id from reports join bad_reports using(id);
 update reports set cleared_clearance_id=null where id in (select id from bad_reports) and cleared_clearance_id is not null;
 delete from clearance_issues where report_id in (select id from bad_reports);
+\if :has_clearance_votes
+delete from clearance_votes where clearance_id in (select id from clearances where report_id in (select id from bad_reports));
+\endif
 delete from clearances where report_id in (select id from bad_reports);
 delete from reports where id in (select id from bad_reports);
 
@@ -121,7 +137,7 @@ select spot_refresh_cause(s.id) from spots s join impacted i on i.spot_id=s.id;
 select refresh_dashboard(),refresh_registry_performance()
 where exists (select from bad_reports) or exists (select from bad_spots);
 select entity,count(*) as archived from boundary_archive.rows where batch=txid_current() group by entity;
-drop view empty_bad_spots, backups, route_dependencies, touched_spots, bad_reports, bad_spots;
+drop view empty_bad_spots, backups, driver_vote_backups, route_dependencies, touched_spots, bad_reports, bad_spots;
 drop table impacted, audit;
 \if :{?in_boundary_test}
 \else

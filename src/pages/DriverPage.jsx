@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import OurCityWordmark from '../components/OurCityWordmark'
 import { supabase } from '../lib/supabase'
 import { compressImage } from '../lib/compressImage'
 import { getBestPosition } from '../lib/geolocation'
@@ -320,7 +321,7 @@ export default function DriverPage({ vehicleCode }) {
             <button
               type="button"
               onClick={load}
-              className="mt-4 h-12 w-full rounded-full bg-neutral-900 text-base font-medium text-white"
+              className="mt-4 h-12 w-full rounded-full bg-brand-blue text-base font-medium text-white"
             >
               Try again
             </button>
@@ -356,6 +357,7 @@ export default function DriverPage({ vehicleCode }) {
       />
 
       <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white px-4 pt-3 pb-3">
+        <OurCityWordmark className="mb-2 w-28" />
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="text-base font-medium text-neutral-900">{sheet.vehicle}</h1>
           <p className="text-sm text-neutral-500">{formatDate(sheet.date)}</p>
@@ -371,7 +373,7 @@ export default function DriverPage({ vehicleCode }) {
           aria-valuemax={total}
           aria-valuenow={doneCount}
         >
-          <div className="h-1.5 rounded-full bg-neutral-900" style={{ width: `${pct}%` }} />
+          <div className="h-1.5 rounded-full bg-brand-blue" style={{ width: `${pct}%` }} />
         </div>
       </header>
 
@@ -403,7 +405,7 @@ export default function DriverPage({ vehicleCode }) {
         ))}
         {closed.map((item) => (
           <li key={item.id} className="flex min-h-12 items-center gap-3 rounded-xl bg-white px-4 py-3 text-sm text-neutral-500">
-            <CheckIcon className="size-5 shrink-0 text-emerald-600" />
+            <CheckIcon className="size-5 shrink-0 text-brand-action" />
             <span className="min-w-0 flex-1 truncate">
               {item.sequence}. {item.landmark || 'No landmark given'}
             </span>
@@ -431,7 +433,7 @@ function RouteCard({ item, card, skipOpen, onNavigateHref, onClear, onToggleSkip
   return (
     <li className="rounded-xl border border-neutral-200 bg-white p-4">
       <div className="flex gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-sm text-white">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-blue text-sm text-white">
           {item.sequence}
         </span>
         <div className="min-w-0 flex-1">
@@ -477,7 +479,7 @@ function RouteCard({ item, card, skipOpen, onNavigateHref, onClear, onToggleSkip
           onClick={onClear}
           disabled={locating}
           className={`flex h-12 items-center justify-center gap-2 rounded-full text-base font-medium ${
-            locating ? 'cursor-not-allowed bg-neutral-200 text-neutral-400' : 'bg-neutral-900 text-white'
+            locating ? 'cursor-not-allowed bg-neutral-200 text-neutral-400' : 'bg-brand-blue text-white'
           }`}
         >
           {locating ? (

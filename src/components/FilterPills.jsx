@@ -19,8 +19,8 @@ export default function FilterPills({ value, onChange }) {
             onClick={() => onChange(option.value)}
             className={`h-9 shrink-0 rounded-full px-4 text-sm ${
               selected
-                ? 'bg-neutral-900 text-white'
-                : 'border border-neutral-200 bg-white/95 text-neutral-700 backdrop-blur'
+                ? 'bg-brand-blue text-white'
+                : 'border border-brand-border bg-white/95 text-brand-deep backdrop-blur'
             }`}
           >
             {option.label}

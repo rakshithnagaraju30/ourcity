@@ -34,7 +34,7 @@ export default function PhotoStep({ state, city, ward, cities, onChooseCity, bou
       {!preview ? (
         <>
           <LiveCamera canCapture={canCapture} onCapture={acceptCapture} />
-          {retaking && <button type="button" className="mt-3 py-2 text-sm font-semibold text-sky-800" onClick={() => setRetaking(false)}>Back to photo review</button>}
+          {retaking && <button type="button" className="mt-3 py-2 text-sm font-semibold text-brand-blue" onClick={() => setRetaking(false)}>Back to photo review</button>}
         </>
       ) : (
         <>
@@ -57,9 +57,9 @@ export default function PhotoStep({ state, city, ward, cities, onChooseCity, bou
           </select>
         </label>
       )}
-      {boundary.status === 'unavailable' && <button type="button" className="mt-3 font-medium text-sky-800" onClick={boundary.retry}>Retry boundary check</button>}
+      {boundary.status === 'unavailable' && <button type="button" className="mt-3 font-medium text-brand-blue" onClick={boundary.retry}>Retry boundary check</button>}
       {(locationStatus === 'failed' || (!locationConfirmed && locationStatus === 'ok') || boundary.status === 'outside') && (
-        <button type="button" className="mt-3 min-h-11 font-medium text-sky-800" onClick={onRetryLocation}>Retry location</button>
+        <button type="button" className="mt-3 min-h-11 font-medium text-brand-blue" onClick={onRetryLocation}>Retry location</button>
       )}
       {state.submitError && <p role="alert" className="mt-3 text-sm text-rose-800">{state.submitError}</p>}
 
@@ -70,7 +70,7 @@ export default function PhotoStep({ state, city, ward, cities, onChooseCity, bou
             Retake
           </button>
           <button type="button" onClick={onContinue} disabled={!canCapture || photoStatus !== 'ready'}
-            className="min-h-12 rounded-xl bg-slate-900 px-3 font-semibold text-white disabled:bg-slate-200 disabled:text-slate-500">
+            className="min-h-12 rounded-xl bg-brand-action px-3 font-semibold text-white disabled:bg-slate-200 disabled:text-slate-500">
             Use photo
           </button>
         </div>

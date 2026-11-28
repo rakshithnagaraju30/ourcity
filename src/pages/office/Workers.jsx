@@ -308,7 +308,7 @@ function AccessDialog({ access, onClose }) {
   const { worker, link, error, busy } = access
   const digits = (worker.phone ?? '').replace(/\D/g, '')
   const whatsapp = link
-    ? `https://wa.me/${digits}?text=${encodeURIComponent(`Your sign-in link for the Our City work app (open it once on your phone): ${link}`)}`
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(`Your sign-in link for the OurCity work app (open it once on your phone): ${link}`)}`
     : null
 
   async function copy() {

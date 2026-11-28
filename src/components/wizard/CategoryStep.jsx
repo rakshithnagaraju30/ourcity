@@ -25,12 +25,12 @@ export default function CategoryStep({ value, onSelect }) {
             aria-pressed={selected}
             onClick={() => onSelect(c.value)}
             className={`flex min-h-14 items-center gap-3 rounded-xl border-2 px-4 py-3 text-left ${
-              selected ? 'border-rose-700 bg-rose-50 text-slate-900' : 'border-neutral-200 bg-white text-neutral-900'
+              selected ? 'border-brand-blue bg-brand-light text-brand-deep' : 'border-neutral-200 bg-white text-neutral-900'
             }`}
           >
             <Icon className="size-5 shrink-0" />
             <span className="text-base font-semibold">{c.label}</span>
-            {selected && <CheckIcon className="ml-auto size-5 shrink-0 text-rose-700" />}
+            {selected && <CheckIcon className="ml-auto size-5 shrink-0 text-brand-action" />}
           </button>
         )
       })}

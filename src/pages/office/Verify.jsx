@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { opsSupabase } from '../../lib/opsSupabase'
+import { CLEANUP_COMPLAINTS, cleanupPhotoUrl } from '../../lib/cleanupReview'
 
 // Clearances from the last 7 days, before and after side by side.
 // Rejecting reopens the spot and puts it back on the worker's Today screen.
@@ -17,14 +18,23 @@ export default function Verify() {
     const since = new Date(Date.now() - 7 * 86400000).toISOString()
     const { data, error } = await opsSupabase
       .from('clearances')
-      .select('id, created_at, distance_from_report_m, review_status, after_photo_url, workers(name), reports!clearances_report_id_fkey(id, photo_url, landmark, area_name)')
+      .select('id, created_at, distance_from_report_m, review_status, community_verified_at, proof_accuracy_m, after_photo_url, workers(name), reports!clearances_report_id_fkey(id, photo_url, landmark, area_name)')
       .gte('created_at', since)
       .order('review_status', { ascending: false }) // pending first
       .order('created_at', { ascending: false })
     if (error) setError("Couldn't load clearances.")
     else {
-      setError(null)
-      setRows(data)
+      const complaints = data.length
+        ? await opsSupabase.rpc('office_clearance_complaints', { p_ids: data.map((row) => row.id) })
+        : { data: [] }
+      setError(complaints.error ? "Couldn't load community complaints." : null)
+      const byClearance = new Map()
+      for (const complaint of complaints.data ?? []) {
+        const list = byClearance.get(complaint.clearance_id) ?? []
+        list.push(complaint)
+        byClearance.set(complaint.clearance_id, list)
+      }
+      setRows(data.map((row) => ({ ...row, complaints: byClearance.get(row.id) ?? [] })))
     }
   }, [])
 
@@ -55,7 +65,7 @@ export default function Verify() {
             <div className="grid grid-cols-2 gap-2">
               {[
                 ['Before', c.reports?.photo_url],
-                ['After', c.after_photo_url],
+                ['After', cleanupPhotoUrl(c.after_photo_url)],
               ].map(([label, url]) => (
                 <figure key={label}>
                   <img src={url} alt={`${label} photo`} loading="lazy" className="aspect-[4/3] w-full rounded-lg bg-neutral-100 object-cover" />
@@ -67,13 +77,25 @@ export default function Verify() {
             <p className="text-xs text-neutral-500">
               {c.workers?.name ?? 'Worker'} · {timeAgo(c.created_at)} · {Math.round(c.distance_from_report_m ?? 0)} m from the report
             </p>
+            {c.proof_accuracy_m != null && <p className="text-xs text-neutral-500">Android GPS accuracy ±{Math.round(c.proof_accuracy_m)} m</p>}
+            {c.community_verified_at && c.review_status !== 'rejected' && <p className="mt-2 text-sm text-brand-action">Verified by community</p>}
+            {c.complaints.length > 0 && (
+              <ul className="mt-2 space-y-1 text-sm text-neutral-700" aria-label="Community complaints">
+                {c.complaints.map((complaint, index) => (
+                  <li key={index}>
+                    {CLEANUP_COMPLAINTS[complaint.reason]}
+                    {complaint.explanation && <p className="break-words text-neutral-500">{complaint.explanation}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
             {c.review_status === 'pending' ? (
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"
                   disabled={busy === c.id}
                   onClick={() => review(c.id, true)}
-                  className="h-10 flex-1 rounded-full bg-neutral-900 text-sm font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+                  className="h-10 flex-1 rounded-full bg-brand-action text-sm font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400"
                 >
                   Approve
                 </button>
@@ -87,7 +109,7 @@ export default function Verify() {
                 </button>
               </div>
             ) : (
-              <p className={`mt-3 text-sm font-medium ${c.review_status === 'approved' ? 'text-emerald-600' : 'text-red-600'}`}>
+              <p className={`mt-3 text-sm font-medium ${c.review_status === 'approved' ? 'text-brand-action' : 'text-red-600'}`}>
                 {c.review_status === 'approved' ? 'Approved' : 'Rejected — spot reopened'}
               </p>
             )}

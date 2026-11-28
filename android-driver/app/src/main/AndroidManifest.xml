@@ -5,9 +5,18 @@
 
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/driver_data_rules"
+        android:icon="@drawable/ourcity_launcher"
         android:label="OurCity Cleanup Driver"
         android:supportsRtl="true"
         android:theme="@style/Theme.OurCityDriver">
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.proof"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/proof_paths" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true">

@@ -88,7 +88,7 @@ export default function LocateButton({ map, city, cities, onChooseCity }) {
         title="Go to my current location"
         onClick={locate}
         disabled={!map || locating}
-        className="flex size-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-sky-500 shadow-md hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:text-slate-400"
+        className="flex size-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-brand-blue shadow-md hover:bg-brand-light focus-visible:outline-2 focus-visible:outline-brand-blue disabled:text-slate-400"
       >
         {locating ? <Spinner /> : <LocateIcon className="size-6" />}
       </button>

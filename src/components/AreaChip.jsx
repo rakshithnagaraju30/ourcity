@@ -26,7 +26,7 @@ export default function AreaChip({ map, wards, spotFilter, className = '' }) {
       className={`flex h-12 items-center gap-2 rounded-full bg-white pr-3 pl-4 shadow-lg ${className}`}
       aria-live="polite"
     >
-      <span className="flex size-7 items-center justify-center rounded-full bg-orange-50 text-orange-600">
+      <span className="flex size-7 items-center justify-center rounded-full bg-brand-light text-brand-blue">
         <PinIcon className="size-4" />
       </span>
       <span className="text-sm text-neutral-600">{type?.label ?? 'All spots'} in nearby wards</span>

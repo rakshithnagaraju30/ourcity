@@ -6,6 +6,8 @@ import { mapSpotType } from '../lib/status'
 import { hasSeen, markSeen } from '../lib/seen'
 import { NavigationIcon, ShareIcon, ShieldIcon, ThumbsUpIcon, XIcon } from './icons'
 import { MOBILE_REPORT_SHEET_HEIGHT } from '../config/reportDetailLayout'
+import CleanupVerification from './CleanupVerification'
+import { cleanupPhotoUrl } from '../lib/cleanupReview'
 
 // Report detail: a left panel on desktop (lg+), a draggable bottom sheet on phones.
 
@@ -138,7 +140,7 @@ function BeforeAfter({ report }) {
       >
         <img src={report.photo_url} alt="Before: the reported garbage" loading="eager" draggable="false" className="absolute inset-0 size-full object-cover" />
         <img
-          src={report.after_photo_url}
+          src={cleanupPhotoUrl(report.after_photo_url)}
           alt="After: the spot once cleared"
           loading="eager"
           draggable="false"
@@ -368,6 +370,7 @@ export default function ReportDetailPanel({ detail, keyboardActive, onClose }) {
         ) : (
           <Photo key={report.id} report={report} seen={seen} onSeen={confirmSeen} onOpen={() => setViewerOpen(true)} />
         )}
+        <CleanupVerification key={report.id} report={report} retry={retry} />
 
         <p className="flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs text-neutral-400">
           <ShieldIcon />
@@ -379,6 +382,12 @@ export default function ReportDetailPanel({ detail, keyboardActive, onClose }) {
             {area ?? <span className="text-neutral-400">Locating…</span>}
           </h2>
           {report.landmark && <p className="mt-0.5 text-base text-neutral-500">{report.landmark}</p>}
+          {report.ward_name && report.ward_name !== area && <p className="mt-0.5 text-sm text-neutral-500">{report.ward_name}</p>}
+          {report.cleared_at && (
+            <p className="mt-2 text-sm text-neutral-500">
+              Reported {new Date(report.created_at).toLocaleString()} · Cleaned {new Date(report.cleared_at).toLocaleString()}
+            </p>
+          )}
           <a
             href={`https://www.google.com/maps/dir/?api=1&destination=${report.lat},${report.lng}`}
             target="_blank"
@@ -458,7 +467,7 @@ export default function ReportDetailPanel({ detail, keyboardActive, onClose }) {
             {toast && (
               <p
                 role="status"
-                className="absolute top-full right-5 mt-2 rounded-full bg-neutral-900 px-3 py-1.5 text-sm text-white shadow-sm"
+                className="absolute top-full right-5 mt-2 rounded-full bg-brand-deep px-3 py-1.5 text-sm text-white shadow-sm"
               >
                 {toast}
               </p>

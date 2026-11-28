@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { opsSupabase } from '../lib/opsSupabase'
+import OurCityWordmark from './OurCityWordmark'
 
 // Email sign-in: a one-time link back to `redirectPath` (Supabase's default
 // email), or the 6-digit code if the email template includes {{ .Token }}.
@@ -34,9 +35,10 @@ export default function EmailSignIn({ title, redirectPath, notAllowedMessage, me
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-neutral-50 p-4">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-6">
-        <h1 className="text-base font-medium text-neutral-900">{title}</h1>
+    <main className="flex min-h-dvh items-center justify-center bg-brand-canvas p-4">
+      <div className="w-full max-w-sm rounded-xl border border-brand-border bg-white p-6">
+        <OurCityWordmark className="mb-4 w-36" />
+        <h1 className="text-base font-medium text-brand-deep">{title}</h1>
         {message && <p className="mt-3 text-sm text-red-600">{message}</p>}
         {!sent ? (
           <form onSubmit={send} className="mt-4 flex flex-col gap-3">
@@ -52,7 +54,7 @@ export default function EmailSignIn({ title, redirectPath, notAllowedMessage, me
               onChange={(e) => setEmail(e.target.value)}
               className="h-12 rounded-xl border border-neutral-200 px-4 text-base"
             />
-            <button type="submit" disabled={busy} className="h-12 rounded-full bg-neutral-900 text-base font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400">
+            <button type="submit" disabled={busy} className="h-12 rounded-full bg-brand-action text-base font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400">
               {busy ? 'Sending…' : 'Email me a sign-in link'}
             </button>
           </form>
@@ -72,7 +74,7 @@ export default function EmailSignIn({ title, redirectPath, notAllowedMessage, me
               onChange={(e) => setCode(e.target.value)}
               className="h-12 rounded-xl border border-neutral-200 px-4 text-base tracking-widest"
             />
-            <button type="submit" disabled={busy} className="h-12 rounded-full bg-neutral-900 text-base font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400">
+            <button type="submit" disabled={busy} className="h-12 rounded-full bg-brand-action text-base font-medium text-white disabled:bg-neutral-200 disabled:text-neutral-400">
               {busy ? 'Checking…' : 'Sign in'}
             </button>
           </form>
