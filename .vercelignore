@@ -1,0 +1,9 @@
+# Upload only the files needed to build the website when deploying via CLI.
+/*
+!/index.html
+!/package.json
+!/package-lock.json
+!/public/
+!/src/
+!/vercel.json
+!/vite.config.js
